@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## Version 0.43.1 - 2021-08-09
+
+### Fixed
+
+- Fixed failures to init Uint8Array in some cases.
+
 ## Version 0.43.0 - 2021-07-07
 
 ### Added
