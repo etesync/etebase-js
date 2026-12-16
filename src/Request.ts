@@ -6,7 +6,13 @@ interface Response {
   body: Uint8Array;
 }
 
-async function request(url: string, options: RequestInit = {}): Promise<Response> {
+export interface RequestOptions {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string | Uint8Array;
+}
+
+async function request(url: string, options: RequestOptions = {}): Promise<Response> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(options.method?.toUpperCase() ?? "GET", url, true);
@@ -14,7 +20,7 @@ async function request(url: string, options: RequestInit = {}): Promise<Response
 
     if (options.headers) {
       for (const x of Object.keys(options.headers)) {
-        xhr.setRequestHeader(x, options.headers[x].toString());
+        xhr.setRequestHeader(x, options.headers[x]);
       }
     }
 
@@ -42,13 +48,12 @@ async function request(url: string, options: RequestInit = {}): Promise<Response
       setTimeout(() => reject(new DOMException("Aborted", "AbortError")), 0);
     };
 
-    xhr.send(options.body);
+    xhr.send(options.body as XMLHttpRequestBodyInit);
   });
 }
 
-async function requestNode(url: string, options: RequestInit = {}): Promise<Response> {
-  const fetch = await require("node-fetch");
-  const response = await fetch(url, options as any);
+async function requestNode(url: string, options: RequestOptions = {}): Promise<Response> {
+  const response = await fetch(url, options as RequestInit);
   const ret = {
     type: "default",
     status: response.status,

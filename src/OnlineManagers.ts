@@ -1,4 +1,4 @@
-import request from "./Request";
+import request, { type RequestOptions } from "./Request";
 import WebSocket from "isomorphic-ws";
 import ReconnectingWebSocket from "reconnecting-websocket";
 
@@ -144,7 +144,7 @@ class BaseNetwork {
     this.apiBase = URI(apiBase).normalize();
   }
 
-  public async newCall<T = any>(segments: string[] = [], extra: RequestInit = {}, apiBaseIn: URI = this.apiBase): Promise<T> {
+  public async newCall<T = any>(segments: string[] = [], extra: RequestOptions = {}, apiBaseIn: URI = this.apiBase): Promise<T> {
     const apiBase = urlExtend(apiBaseIn, segments);
 
     extra = {
@@ -321,7 +321,7 @@ class BaseManager extends BaseNetwork {
     this.apiBase = urlExtend(this.apiBase, ["api", "v1"].concat(segments));
   }
 
-  public newCall<T = any>(segments: string[] = [], extra: RequestInit = {}, apiBase: URI = this.apiBase): Promise<T> {
+  public newCall<T = any>(segments: string[] = [], extra: RequestOptions = {}, apiBase: URI = this.apiBase): Promise<T> {
     extra = {
       ...extra,
       headers: {
@@ -676,6 +676,8 @@ export class WebSocketHandle {
       WebSocket,
     };
     this.rws = new ReconnectingWebSocket(urlProvider, [], options);
+    // The default is "blob", which we can't decode synchronously
+    this.rws.binaryType = "arraybuffer";
     this.rws.addEventListener("open", () => {
       this.connected = true;
     });
@@ -686,7 +688,7 @@ export class WebSocketHandle {
       this.connected = false;
     });
     this.rws.addEventListener("message", (ev) => {
-      cb(ev.data);
+      cb(new Uint8Array(ev.data));
     });
   }
 

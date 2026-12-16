@@ -1,10 +1,15 @@
 {
   "compilerOptions": {
     "outDir": "dist/lib/",
-    "module": "es6",
+    "module": "esnext",
     "target": "es2018",
     "lib": [
-      "dom"
+      "dom",
+      "es2020"
+    ],
+    "types": [
+      "jest",
+      "node"
     ],
     "sourceMap": true,
     "allowJs": true,
@@ -12,10 +17,9 @@
     "rootDir": "src",
     "forceConsistentCasingInFileNames": true,
     "noUnusedLocals": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
     "strict": false,
     "noImplicitReturns": true,
     "noImplicitAny": true,
@@ -23,7 +27,6 @@
     "noUnusedParameters": false,
     "strictNullChecks": true,
     "strictBindCallApply": true,
-    "suppressImplicitAnyIndexErrors": true,
     "resolveJsonModule": true,
 
     "isolatedModules": false,

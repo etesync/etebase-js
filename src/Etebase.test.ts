@@ -993,7 +993,7 @@ it("Item fetch updates", async () => {
   }
 
 
-  let stoken: string | null = null;
+  let stoken: string | null;
 
   {
     const newCol = await collectionManager.fetch(col.uid);
