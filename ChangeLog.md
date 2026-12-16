@@ -18,6 +18,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## Version 0.44.0 - 2026-12-15
+
+### Added
+
+- Package `exports` map with native ESM, CommonJS and type entry points.
+
+### Changed
+
+- Node 18 or newer is now required.
+- The package is now built with tsdown and published as single-file bundles. Deep imports such as `etebase/dist/lib/...` are no longer available, import from `etebase` instead.
+- Updated dependencies, most notably `@msgpack/msgpack` to v3 and `ws` to v8.
+- Move from yarn to npm for development.
+- Releases are now published from GitHub Actions using npm trusted publishing.
+
+### Removed
+
+- The `node-fetch` dependency, the built-in `fetch` is now used on node.
+
+### Fixed
+
+- Fixed decoding of websocket messages when they are delivered as a `Blob`.
+
 ## Version 0.43.1 - 2021-08-09
 
 ### Fixed
