@@ -14,8 +14,8 @@
     "build": "tsc && tsc -m commonjs --outDir dist/lib-cjs && webpack",
     "lint": "eslint --ext .js,.jsx,.ts,.tsx src",
     "test": "jest",
-    "prepare": "yarn build",
-    "prepublishOnly": "yarn test && yarn lint"
+    "prepare": "npm run build",
+    "prepublishOnly": "npm test && npm run lint"
   },
   "dependencies": {
     "@msgpack/msgpack": "^1.12.2",

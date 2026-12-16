@@ -62,8 +62,8 @@ you need to set `compilerOptions.allowSyntheticDefaultImports` to true in
 ```shell
 git clone https://github.com/etesync/etebase-js
 cd etebase-js
-yarn install
-yarn run build
+npm install
+npm run build
 ```
 
 Running tests requires a (test) [Etebase server](https://github.com/etesync/server)
@@ -79,8 +79,5 @@ cd server
 ... # Build and start a server
 
 cd ../etebase-js
-env ETEBASE_TEST_API_URL=http://localhost:8033 yarn run test
+env ETEBASE_TEST_API_URL=http://localhost:8033 npm test
 ```
-## Known issues
-
-Yarn is required for building this project, attempting to use npm will fail.

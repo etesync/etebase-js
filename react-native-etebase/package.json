@@ -11,8 +11,8 @@
     "build": "tsc",
     "lint": "eslint --ext .js,.jsx,.ts,.tsx src",
     "test": "jest --passWithNoTests",
-    "prepare": "yarn build",
-    "prepublishOnly": "yarn test && yarn lint"
+    "prepare": "npm run build",
+    "prepublishOnly": "npm test && npm run lint"
   },
   "dependencies": {
     "crypto": "npm:leftpad",
