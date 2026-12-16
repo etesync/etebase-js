@@ -3,16 +3,35 @@
   "version": "0.43.1",
   "description": "Etebase TypeScript API for the web and node",
   "type": "commonjs",
-  "main": "dist/lib-cjs/Etebase.js",
-  "module": "dist/lib/Etebase.js",
-  "browser": "dist/umd/Etebase.js",
+  "main": "./dist/Etebase.js",
+  "module": "./dist/Etebase.mjs",
+  "types": "./dist/Etebase.d.ts",
+  "unpkg": "./dist/umd/Etebase.js",
+  "jsdelivr": "./dist/umd/Etebase.js",
+  "exports": {
+    ".": {
+      "react-native": {
+        "types": "./dist/Etebase.d.ts",
+        "default": "./dist/Etebase.js"
+      },
+      "import": {
+        "types": "./dist/Etebase.d.mts",
+        "default": "./dist/Etebase.mjs"
+      },
+      "require": {
+        "types": "./dist/Etebase.d.ts",
+        "default": "./dist/Etebase.js"
+      }
+    },
+    "./dist/umd/Etebase.js": "./dist/umd/Etebase.js",
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist/**/*"
   ],
-  "types": "dist/lib/Etebase.d.ts",
   "scripts": {
-    "build": "tsc && tsc -m commonjs --outDir dist/lib-cjs && webpack",
-    "lint": "eslint src",
+    "build": "tsdown",
+    "lint": "eslint src && tsc --noEmit",
     "test": "jest",
     "prepare": "npm run build",
     "prepublishOnly": "npm test && npm run lint"
@@ -41,11 +60,9 @@
     "eslint": "^10.17.0",
     "jest": "^30.5.2",
     "react-native-sodium": "^0.4.0",
-    "ts-loader": "^9.6.2",
+    "tsdown": "^0.23.10",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
-    "webpack": "^5.113.0",
-    "webpack-cli": "^7.3.3"
+    "typescript-eslint": "^8.76.0"
   },
   "jest": {
     "testPathIgnorePatterns": [

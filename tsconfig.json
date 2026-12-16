@@ -29,7 +29,7 @@
     "strictBindCallApply": true,
     "resolveJsonModule": true,
 
-    "isolatedModules": false,
+    "isolatedModules": true,
     "declaration": true,
     "noEmit": false
   },

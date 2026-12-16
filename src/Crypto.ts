@@ -3,7 +3,7 @@ if ((typeof global !== "undefined") && !(global as any).document) {
   (global as any).document = {};
 }
 import _sodium from "libsodium-wrappers";
-import * as Argon2 from "argon2-webworker";
+import * as Argon2Module from "argon2-webworker";
 
 import * as Constants from "./Constants";
 import { numToUint8Array, symmetricNonceSize } from "./Helpers";
@@ -14,6 +14,9 @@ import type rnsodiumType from "react-native-sodium";
 import { ProgrammingError } from "./Exceptions";
 
 const sodium = _sodium;
+
+// Strict ESM environments only expose the CommonJS module as the default export
+const Argon2: typeof Argon2Module = (Argon2Module as any).default ?? Argon2Module;
 
 let rnsodium: typeof rnsodiumType;
 

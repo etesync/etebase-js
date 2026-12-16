@@ -7,7 +7,7 @@ export { ready, getPrettyFingerprint, _setRnSodium, deriveKey, KeyDerivationDiff
 import { ConflictError, UnauthorizedError } from "./Exceptions";
 export * from "./Exceptions";
 import { base64, fromBase64, toBase64, fromString, toString, randomBytes, symmetricKeyLength, msgpackEncode, msgpackDecode, bufferUnpad } from "./Helpers";
-export { base64, fromBase64, toBase64, randomBytes } from "./Helpers";
+export { type base64, fromBase64, toBase64, randomBytes } from "./Helpers";
 
 import {
   CollectionAccessLevel,
@@ -38,7 +38,7 @@ import {
   WebSocketHandle,
 } from "./OnlineManagers";
 import { ProgrammingError } from "./Exceptions";
-export { User, CollectionMember, FetchOptions, ItemFetchOptions } from "./OnlineManagers";
+export type { User, CollectionMember, FetchOptions, ItemFetchOptions } from "./OnlineManagers";
 
 import { CURRENT_VERSION } from "./Constants";
 export { CURRENT_VERSION } from "./Constants";
