@@ -81,3 +81,11 @@ cd server
 cd ../etebase-js
 env ETEBASE_TEST_API_URL=http://localhost:8033 npm test
 ```
+
+The tests that don't require a server can be run with `npm run test:unit`.
+
+# Releasing
+
+Releases are published to npm by the `publish.yml` GitHub workflow using
+[trusted publishing](https://docs.npmjs.com/trusted-publishers). To release,
+update the version and `ChangeLog.md`, and then push a matching `v*` tag.

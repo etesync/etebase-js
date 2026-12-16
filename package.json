@@ -33,6 +33,7 @@
     "build": "tsdown",
     "lint": "eslint src && tsc --noEmit",
     "test": "jest",
+    "test:unit": "jest src/Crypto.test.ts src/Helpers.test.ts",
     "prepare": "npm run build",
     "prepublishOnly": "npm test && npm run lint"
   },
@@ -76,7 +77,10 @@
     "synchronization"
   ],
   "author": "Tom Hacohen <tom@stosb.com> (https://stosb.com)",
-  "repository": "https://www.github.com/etesync/etesync-js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/etesync/etebase-js.git"
+  },
   "license": "BSD-3-Clause",
   "engines": {
     "node": ">=18"
