@@ -8,7 +8,7 @@ The Etebase TypeScript client API for the web, node and react-native!
 
 [![GitHub tag](https://img.shields.io/github/tag/etesync/etebase-js.svg)](https://github.com/etesync/etebase-js/tags)
 [![NPM version](https://img.shields.io/npm/v/etebase.svg)](https://www.npmjs.com/package/etebase)
-[![Build Status](https://travis-ci.com/etesync/etebase-js.svg?branch=master)](https://travis-ci.com/etesync/etebase-js)
+[![Publish](https://github.com/etesync/etebase-js/actions/workflows/publish.yml/badge.svg)](https://github.com/etesync/etebase-js/actions/workflows/publish.yml)
 [![Chat with us](https://img.shields.io/badge/chat-IRC%20|%20Matrix%20|%20Web-blue.svg)](https://www.etebase.com/community-chat/)
 
 # What is it?
