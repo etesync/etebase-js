@@ -55,6 +55,7 @@ There are more examples in the Guides section at https://docs.etebase.com/.
 ```shell
 git clone https://github.com/etesync/etebase-js
 cd etebase-js
+git submodule update --init
 npm install
 npm run build
 ```
@@ -82,7 +83,9 @@ docker run -d -p 3735:3735 etesync/test-server:latest
 env ETEBASE_TEST_API_URL=http://localhost:3735 npm test
 ```
 
-The tests that don't require a server can be run with `npm run test:unit`.
+The tests that don't require a server can be run with `npm run test:unit`. They include the
+compatibility tests against the shared [test vectors](https://github.com/etesync/etebase-test-vectors)
+in `test-vectors/`, which needs `git submodule update --init`.
 
 Linting and formatting use [Biome](https://biomejs.dev): `npm run lint` checks
 and `npm run format` fixes. Type check with `npm run typecheck`, and check the

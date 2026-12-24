@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!react-native-etebase", "!experiments"]
+    "includes": ["**", "!react-native-etebase", "!experiments", "!test-vectors"]
   },
   "formatter": {
     "enabled": true,
