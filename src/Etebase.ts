@@ -155,7 +155,7 @@ export class Account {
     const response = msgpackEncode({
       username,
       challenge: loginChallenge.challenge,
-      host: URI(serverUrl).host(),
+      host: URI(serverUrl).hostname(),
       action: "login",
     });
 
@@ -183,7 +183,7 @@ export class Account {
     const response = msgpackEncode({
       username,
       challenge: loginChallenge.challenge,
-      host: URI(serverUrl).host(),
+      host: URI(serverUrl).hostname(),
       action: "login",
     });
 
@@ -223,7 +223,7 @@ export class Account {
     const response = msgpackEncode({
       username,
       challenge: loginChallenge.challenge,
-      host: URI(serverUrl).host(),
+      host: URI(serverUrl).hostname(),
       action: "changePassword",
 
       loginPubkey: loginCryptoManager.pubkey,

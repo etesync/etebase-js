@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The login, token refresh and password change signatures cover only the server's host name, without the port, as etebase-rs does and as the server checks.
+
 ### Security
 
 ## Version 0.44.1 - 2026-12-25
