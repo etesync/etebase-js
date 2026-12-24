@@ -112,6 +112,10 @@ export function bufferPadFixed(buf: Uint8Array, blocksize: number): Uint8Array {
 }
 
 export function bufferUnpadFixed(buf: Uint8Array, blocksize: number): Uint8Array {
+  if (buf.length === 0) {
+    return buf;
+  }
+
   return sodium.unpad(buf, blocksize);
 }
 
