@@ -1267,7 +1267,7 @@ it("Collection invitations", async () => {
     const collections = await collectionManager2.list(colType, { stoken });
     expect(collections.data.length).toBe(1);
     expect(collections.data[0].uid).toEqual(col.uid);
-    expect(collections.removedMemberships).not.toBeDefined();
+    expect(collections.removedMemberships).toBeFalsy();
   }
 
   // Remove
