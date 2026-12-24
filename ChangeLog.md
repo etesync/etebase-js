@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Development tooling: Biome replaces ESLint for linting and formatting, Vitest replaces Jest and Babel, and type checking uses TypeScript 7.
+- CI runs lint, type checks, package checks and the full test suite against a test server on every push and pull request, and before publishing.
+
 ### Deprecated
 
 ### Removed

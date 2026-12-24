@@ -1,10 +1,10 @@
-import { defineConfig } from "tsdown";
+import { defineConfig, type UserConfig } from "tsdown";
 
 const common = {
   entry: ["src/Etebase.ts"],
   target: "es2018",
   sourcemap: true,
-} as const;
+} satisfies UserConfig;
 
 export default defineConfig([
   {

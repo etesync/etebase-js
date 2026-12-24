@@ -84,7 +84,7 @@ export function getPadding(length: number): number {
   const e = Math.floor(Math.log2(length));
   const s = Math.floor(Math.log2(e)) + 1;
   const lastBits = e - s;
-  const bitMask = Math.pow(2, lastBits) - 1;
+  const bitMask = 2 ** lastBits - 1;
   return (length + bitMask) & ~bitMask;
 }
 

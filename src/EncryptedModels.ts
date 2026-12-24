@@ -2,8 +2,8 @@ import * as Constants from "./Constants";
 
 import { CryptoManager, BoxCryptoManager, LoginCryptoManager, concatArrayBuffersArrays } from "./Crypto";
 import { IntegrityError, MissingContentError } from "./Exceptions";
-import { base64, fromBase64, toBase64, fromString, toString, randomBytes, symmetricKeyLength, msgpackEncode, msgpackDecode, bufferPad, bufferUnpad, memcmp, shuffle, bufferPadSmall, bufferPadFixed, bufferUnpadFixed } from "./Helpers";
-import { SignedInvitationContent } from "./Etebase";
+import { type base64, fromBase64, toBase64, fromString, toString, randomBytes, symmetricKeyLength, msgpackEncode, msgpackDecode, bufferPad, bufferUnpad, memcmp, shuffle, bufferPadSmall, bufferPadFixed, bufferUnpadFixed } from "./Helpers";
+import type { SignedInvitationContent } from "./Etebase";
 
 export type CollectionType = string;
 
@@ -235,7 +235,7 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
     try {
       cryptoManager.verify(this.meta, mac, adHash);
       return true;
-    } catch (e) {
+    } catch {
       throw new IntegrityError(`mac verification failed.`);
     }
   }
@@ -248,9 +248,9 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
     // We hash the chunks separately so that the server can (in the future) return just the hash instead of the full
     // chunk list if requested - useful for asking for collection updates
     const chunksHash = cryptoManager.getCryptoMac(false);
-    this.chunks.forEach((chunk) =>
-      chunksHash.update(fromBase64(chunk[0]))
-    );
+    for (const chunk of this.chunks) {
+      chunksHash.update(fromBase64(chunk[0]));
+    }
 
     cryptoMac.update(chunksHash.finalize());
 

@@ -82,7 +82,18 @@ cd ../etebase-js
 env ETEBASE_TEST_API_URL=http://localhost:8033 npm test
 ```
 
+Alternatively, run the same test server the CI uses:
+
+```shell
+docker run -d -p 3735:3735 etesync/test-server:latest
+env ETEBASE_TEST_API_URL=http://localhost:3735 npm test
+```
+
 The tests that don't require a server can be run with `npm run test:unit`.
+
+Linting and formatting use [Biome](https://biomejs.dev): `npm run lint` checks
+and `npm run format` fixes. Type check with `npm run typecheck`, and check the
+built package's exports and types with `npm run build && npm run check:package`.
 
 # Releasing
 

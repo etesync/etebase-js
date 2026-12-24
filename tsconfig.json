@@ -1,48 +1,22 @@
 {
   "compilerOptions": {
-    "outDir": "dist/lib/",
-    "module": "esnext",
     "target": "es2018",
-    "lib": [
-      "dom",
-      "es2020"
-    ],
-    "types": [
-      "jest",
-      "node"
-    ],
-    "sourceMap": true,
-    "allowJs": true,
-    "jsx": "preserve",
-    "rootDir": "src",
-    "forceConsistentCasingInFileNames": true,
-    "noUnusedLocals": true,
+    "lib": ["dom", "es2020"],
+    "types": ["node"],
+    "module": "esnext",
     "moduleResolution": "bundler",
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "strict": false,
-    "noImplicitReturns": true,
-    "noImplicitAny": true,
-    "noImplicitThis": true,
-    "noUnusedParameters": false,
-    "strictNullChecks": true,
-    "strictBindCallApply": true,
-    "resolveJsonModule": true,
-
+    "noEmit": true,
     "isolatedModules": true,
-    "declaration": true,
-    "noEmit": false
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "useUnknownInCatchVariables": false,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true
   },
-  "exclude": [
-    "node_modules",
-    "build",
-    "scripts",
-    "acceptance-tests",
-    "webpack",
-    "jest",
-    "src/setupTests.ts"
-  ],
-  "include": [
-    "src"
-  ]
+  "include": ["src", "*.mts"]
 }

@@ -7,18 +7,18 @@ import URI from "urijs";
 export { deriveKey, ready } from "./Crypto";
 import { HttpError, UnauthorizedError, PermissionDeniedError, ConflictError, NetworkError, ProgrammingError, NotFoundError, TemporaryServerError, ServerError } from "./Exceptions";
 export * from "./Exceptions";
-import { base64, msgpackEncode, msgpackDecode, toString } from "./Helpers";
+import { type base64, msgpackEncode, msgpackDecode, toString } from "./Helpers";
 
 import {
-  CollectionAccessLevel,
-  CollectionJsonRead,
-  CollectionItemJsonRead,
+  type CollectionAccessLevel,
+  type CollectionJsonRead,
+  type CollectionItemJsonRead,
   EncryptedCollection,
   EncryptedCollectionItem,
-  SignedInvitationRead,
-  SignedInvitationWrite,
-  CollectionItemRevisionJsonRead,
-  ChunkJson,
+  type SignedInvitationRead,
+  type SignedInvitationWrite,
+  type CollectionItemRevisionJsonRead,
+  type ChunkJson,
 } from "./EncryptedModels";
 
 export interface User {
@@ -155,7 +155,7 @@ class BaseNetwork {
       },
     };
 
-    let response;
+    let response: Awaited<ReturnType<typeof request>>;
     try {
       response = await request(apiBase.toString(), extra);
     } catch (e) {
@@ -164,11 +164,11 @@ class BaseNetwork {
 
     const body = response.body;
     let data: any;
-    let strError: string | undefined = undefined;
+    let strError: string | undefined;
 
     try {
       data = msgpackDecode(body);
-    } catch (e) {
+    } catch {
       data = new Uint8Array(body);
       try {
         strError = toString(data);
@@ -275,7 +275,7 @@ export class Authenticator extends BaseNetwork {
       method: "post",
       headers: {
         "Content-Type": "application/msgpack",
-        "Authorization": "Token " + authToken,
+        "Authorization": `Token ${authToken}`,
       },
     };
 
@@ -287,7 +287,7 @@ export class Authenticator extends BaseNetwork {
       method: "post",
       headers: {
         "Content-Type": "application/msgpack",
-        "Authorization": "Token " + authToken,
+        "Authorization": `Token ${authToken}`,
       },
       body: msgpackEncode({
         response: response,
@@ -303,7 +303,7 @@ export class Authenticator extends BaseNetwork {
       method: "post",
       headers: {
         "Content-Type": "application/msgpack",
-        "Authorization": "Token " + authToken,
+        "Authorization": `Token ${authToken}`,
       },
     };
 
@@ -326,7 +326,7 @@ class BaseManager extends BaseNetwork {
       ...extra,
       headers: {
         "Content-Type": "application/msgpack",
-        "Authorization": "Token " + this.etebase.authToken,
+        "Authorization": `Token ${this.etebase.authToken}`,
         ...extra.headers,
       },
     };

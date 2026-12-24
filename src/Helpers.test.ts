@@ -1,3 +1,4 @@
+import { expect, it } from "vitest";
 import { numToUint8Array, numFromUint8Array, getPadding, shuffle, bufferPadFixed, bufferUnpadFixed } from "./Helpers";
 import { ready } from "./Crypto";
 

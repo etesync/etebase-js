@@ -1,3 +1,4 @@
+import { afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 import request from "./Request";
 
 import * as Etebase from "./Etebase";
@@ -30,7 +31,7 @@ async function verifyItem<T>(item: Etebase.Item, meta: Etebase.ItemMetadata<T>, 
 }
 
 async function prepareUserForTest(user: typeof USER) {
-  const response = await request(testApiBase + "/api/v1/test/authentication/reset/", {
+  const response = await request(`${testApiBase}/api/v1/test/authentication/reset/`, {
     method: "post",
     headers: {
       "Accept": "application/msgpack",
@@ -67,7 +68,7 @@ beforeAll(async () => {
     try {
       const authenticator = new Authenticator(testApiBase);
       await authenticator.signup(user, fromBase64(user.salt), fromBase64(user.loginPubkey), fromBase64(user.pubkey), fromBase64(user.encryptedContent));
-    } catch (e) {
+    } catch {
       //
     }
   }
@@ -85,9 +86,9 @@ afterEach(async () => {
 
 it("Check server is etebase", async () => {
   expect(await Etebase.Account.isEtebaseServer(testApiBase)).toBeTruthy();
-  expect(await Etebase.Account.isEtebaseServer(testApiBase + "/api/")).toBeFalsy();
+  expect(await Etebase.Account.isEtebaseServer(`${testApiBase}/api/`)).toBeFalsy();
   await expect(Etebase.Account.isEtebaseServer("http://doesnotexist")).rejects.toBeInstanceOf(Error);
-  await expect(Etebase.Account.login(USER2.username, USER2.password, testApiBase + "/api/")).rejects.toBeInstanceOf(Etebase.NotFoundError);
+  await expect(Etebase.Account.login(USER2.username, USER2.password, `${testApiBase}/api/`)).rejects.toBeInstanceOf(Etebase.NotFoundError);
 });
 
 it("Getting dashboard url", async () => {
@@ -636,11 +637,8 @@ it("Empty content", async () => {
   let col = await collectionManager.create(colType, meta, content);
   await verifyCollection(col, meta, content);
   await collectionManager.upload(col);
-
-  {
     col = await collectionManager.fetch(col.uid);
     await verifyCollection(col, meta, content);
-  }
 
   const itemManager = collectionManager.getItemManager(col);
 
@@ -705,15 +703,11 @@ it("List response correctness", async () => {
     expect(items.done).toBe(i === 2);
     stoken = items.stoken as string;
   }
-
-  // Also check collections
-  {
     for (let i = 0 ; i < 4 ; i++) {
       const content2 = Uint8Array.from([i, 7, 2, 3, 5]);
       const col2 = await collectionManager.create(colType, colMeta, content2);
       await collectionManager.upload(col2);
     }
-  }
 
   {
     let collections = await collectionManager.list(colType);
@@ -1618,7 +1612,9 @@ it("Chunking large data", async () => {
     const chunkUids = await itemGetChunkUids(item);
     expect(chunkUids.length).toEqual(8);
 
-    chunkUids.forEach((x) => uidSet.add(x));
+    for (const x of chunkUids) {
+      uidSet.add(x);
+    }
   }
 
   // Bite a chunk off the new buffer

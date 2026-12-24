@@ -6,15 +6,15 @@ import { deriveKey, concatArrayBuffers, BoxCryptoManager, ready } from "./Crypto
 export { ready, getPrettyFingerprint, _setRnSodium, deriveKey, KeyDerivationDifficulty } from "./Crypto";
 import { ConflictError, UnauthorizedError } from "./Exceptions";
 export * from "./Exceptions";
-import { base64, fromBase64, toBase64, fromString, toString, randomBytes, symmetricKeyLength, msgpackEncode, msgpackDecode, bufferUnpad } from "./Helpers";
+import { type base64, fromBase64, toBase64, fromString, toString, randomBytes, symmetricKeyLength, msgpackEncode, msgpackDecode, bufferUnpad } from "./Helpers";
 export { type base64, fromBase64, toBase64, randomBytes } from "./Helpers";
 
 import {
-  CollectionAccessLevel,
-  CollectionCryptoManager,
-  MinimalCollectionCryptoManager,
-  CollectionItemCryptoManager,
-  ItemMetadata,
+  type CollectionAccessLevel,
+  type CollectionCryptoManager,
+  type MinimalCollectionCryptoManager,
+  type CollectionItemCryptoManager,
+  type ItemMetadata,
   EncryptedCollection,
   EncryptedCollectionItem,
   getMainCryptoManager,
@@ -25,17 +25,17 @@ import {
   Authenticator,
   CollectionManagerOnline,
   CollectionItemManagerOnline,
-  CollectionItemListResponse,
+  type CollectionItemListResponse,
   CollectionInvitationManagerOnline,
   CollectionMemberManagerOnline,
-  FetchOptions,
-  ItemFetchOptions,
-  LoginResponseUser,
-  User,
-  MemberFetchOptions,
-  InvitationFetchOptions,
-  RevisionsFetchOptions,
-  WebSocketHandle,
+  type FetchOptions,
+  type ItemFetchOptions,
+  type LoginResponseUser,
+  type User,
+  type MemberFetchOptions,
+  type InvitationFetchOptions,
+  type RevisionsFetchOptions,
+  type WebSocketHandle,
 } from "./OnlineManagers";
 import { ProgrammingError } from "./Exceptions";
 export type { User, CollectionMember, FetchOptions, ItemFetchOptions } from "./OnlineManagers";
@@ -107,7 +107,7 @@ export class Account {
 
     serverUrl = serverUrl ?? Constants.SERVER_URL;
     const authenticator = new Authenticator(serverUrl);
-    let loginChallenge;
+    let loginChallenge: Awaited<ReturnType<Authenticator["getLoginChallenge"]>>;
     try {
       loginChallenge = await authenticator.getLoginChallenge(username);
     } catch (e) {

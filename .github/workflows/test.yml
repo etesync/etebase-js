@@ -1,0 +1,65 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Lint, type check and package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      - run: npx biome ci --reporter=github
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run check:package
+
+  test:
+    name: Test on Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+    services:
+      etebase:
+        image: etesync/test-server:latest
+        ports:
+          - 3735:3735
+    env:
+      ETEBASE_TEST_API_URL: http://localhost:3735
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Wait for the test server
+        run: timeout 60 sh -c 'until curl -sf -o /dev/null "$ETEBASE_TEST_API_URL/api/v1/authentication/is_etebase/"; do sleep 1; done'
+
+      - run: npm test
