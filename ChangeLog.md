@@ -14,14 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Password key derivation (argon2id) uses the fastest implementation available: react-native-sodium on React Native, `node:crypto` on node, WebCrypto where the browser supports Argon2id, and otherwise hash-wasm. This replaces `argon2-webworker`. Empty passwords are rejected.
-- The cryptography uses the audited [noble](https://paulmillr.com/noble/) libraries instead of libsodium. Keys, ciphertexts and saved data are unchanged, which the shared Etebase test vectors check. The browser bundle drops from 760 kB to 207 kB. Crypto errors are now `EncryptionError`s.
-- Requires node 20.19 or 22.12 and newer, and an ES2020 environment (`BigInt`).
+- The cryptography uses the audited [noble](https://paulmillr.com/noble/) libraries instead of libsodium. Keys, ciphertexts and saved data are unchanged, which the shared Etebase test vectors check. Crypto errors are now `EncryptionError`s.
+- etebase is now an ES module only, with no CommonJS build. On node 20.19, 22.12 and newer, CommonJS code can still `require()` it. Requires an ES2020 environment (`BigInt`).
 
 ### Deprecated
 
 ### Removed
 
 - The `libsodium-wrappers` dependency.
+- The CommonJS build. The self-contained UMD bundle for `<script>` tags (`dist/umd/Etebase.js`) stays.
 
 ### Fixed
 

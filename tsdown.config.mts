@@ -9,10 +9,10 @@ const common = {
 export default defineConfig([
   {
     ...common,
-    format: ["esm", "cjs"],
+    format: "esm",
     platform: "neutral",
     dts: true,
-    outExtensions: ({ format }) => (format === "cjs" ? { js: ".js", dts: ".d.ts" } : { js: ".mjs", dts: ".d.mts" }),
+    outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
   },
   {
     // Self-contained bundle for use directly in the browser

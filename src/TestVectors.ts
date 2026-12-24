@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 
-export const vectorsDir = join(__dirname, "..", "test-vectors");
+export const vectorsDir = join(import.meta.dirname, "..", "test-vectors");
 
 export const MSG_TAG = 1;
 export const AD_TAG = 2;

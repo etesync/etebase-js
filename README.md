@@ -28,6 +28,10 @@ libraries for Python, Java, Kotlin, C/C++ and Rust).
 See https://docs.etebase.com/installation for details on how to install the
 library and dependencies.
 
+etebase is an ES module. It works with bundlers, React Native and node 20.19, 22.12 or newer, where
+CommonJS code can `require()` it too. For a `<script>` tag without a bundler, use `dist/umd/Etebase.js`,
+which defines the `Etebase` global.
+
 The following is a minimal example of how to change the Etebase password.
 
 ```typescript
