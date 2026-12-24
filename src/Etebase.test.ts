@@ -29,7 +29,7 @@ async function verifyItem<T>(item: Etebase.Item, meta: Etebase.ItemMetadata<T>, 
 
 async function prepareUserForTest(user: typeof USER) {
   const response = await request(`${testApiBase}/api/v1/test/authentication/reset/`, {
-    method: "post",
+    method: "POST",
     headers: {
       Accept: "application/msgpack",
       "Content-Type": "application/msgpack",

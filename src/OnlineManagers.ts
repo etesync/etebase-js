@@ -252,7 +252,7 @@ export class Authenticator extends BaseNetwork {
     };
 
     const extra = {
-      method: "post",
+      method: "POST",
       headers: {
         "Content-Type": "application/msgpack",
       },
@@ -270,7 +270,7 @@ export class Authenticator extends BaseNetwork {
 
   public getLoginChallenge(username: string): Promise<LoginChallange> {
     const extra = {
-      method: "post",
+      method: "POST",
       headers: {
         "Content-Type": "application/msgpack",
       },
@@ -282,7 +282,7 @@ export class Authenticator extends BaseNetwork {
 
   public login(response: Uint8Array, signature: Uint8Array): Promise<LoginResponse> {
     const extra = {
-      method: "post",
+      method: "POST",
       headers: {
         "Content-Type": "application/msgpack",
       },
@@ -297,7 +297,7 @@ export class Authenticator extends BaseNetwork {
 
   public logout(authToken: string): Promise<void> {
     const extra = {
-      method: "post",
+      method: "POST",
       headers: {
         "Content-Type": "application/msgpack",
         Authorization: `Token ${authToken}`,
@@ -309,7 +309,7 @@ export class Authenticator extends BaseNetwork {
 
   public async changePassword(authToken: string, response: Uint8Array, signature: Uint8Array): Promise<void> {
     const extra = {
-      method: "post",
+      method: "POST",
       headers: {
         "Content-Type": "application/msgpack",
         Authorization: `Token ${authToken}`,
@@ -325,7 +325,7 @@ export class Authenticator extends BaseNetwork {
 
   public async getDashboardUrl(authToken: string): Promise<string> {
     const extra = {
-      method: "post",
+      method: "POST",
       headers: {
         "Content-Type": "application/msgpack",
         Authorization: `Token ${authToken}`,
@@ -399,7 +399,7 @@ export class CollectionManagerOnline extends BaseManager {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode({ collectionTypes }),
     };
 
@@ -414,7 +414,7 @@ export class CollectionManagerOnline extends BaseManager {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode(collection.serialize()),
     };
 
@@ -473,7 +473,7 @@ export class CollectionItemManagerOnline extends BaseManager {
 
   public create(item: EncryptedCollectionItem): Promise<{}> {
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode(item.serialize()),
     };
 
@@ -489,7 +489,7 @@ export class CollectionItemManagerOnline extends BaseManager {
     const wantEtag = !options?.stoken;
 
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode(items.map((x) => ({ uid: x.uid, etag: wantEtag ? x.lastEtag : undefined }))),
     };
 
@@ -512,7 +512,7 @@ export class CollectionItemManagerOnline extends BaseManager {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode(items.map((x) => ({ uid: x }))),
     };
 
@@ -536,7 +536,7 @@ export class CollectionItemManagerOnline extends BaseManager {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode({
         items: items.map((x) => x.serialize()),
         deps: deps?.map((x) => ({ uid: x.uid, etag: x.lastEtag })),
@@ -554,7 +554,7 @@ export class CollectionItemManagerOnline extends BaseManager {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode({
         items: items.map((x) => x.serialize()),
         deps: deps?.map((x) => ({ uid: x.uid, etag: x.lastEtag })),
@@ -574,7 +574,7 @@ export class CollectionItemManagerOnline extends BaseManager {
     }
 
     const extra = {
-      method: "put",
+      method: "PUT",
       headers: {
         "Content-Type": "application/octet-stream",
       },
@@ -601,7 +601,7 @@ export class CollectionItemManagerOnline extends BaseManager {
     const options: ItemFetchOptions = { ...options_ };
     const getUrlOptions = async (): Promise<WebSocketUrlOptions> => {
       const extra = {
-        method: "post",
+        method: "POST",
       };
       const ret = await this.newCall<WebSocketTicketResponse>(["subscription-ticket"], extra, undefined);
       return {
@@ -667,7 +667,7 @@ export class CollectionInvitationManagerOnline extends BaseManager {
     encryptionKey: Uint8Array
   ): Promise<{}> {
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode({
         collectionType,
         encryptionKey,
@@ -679,7 +679,7 @@ export class CollectionInvitationManagerOnline extends BaseManager {
 
   public async reject(invitation: SignedInvitationRead): Promise<{}> {
     const extra = {
-      method: "delete",
+      method: "DELETE",
     };
 
     return this.newCall(["incoming", invitation.uid], extra);
@@ -695,7 +695,7 @@ export class CollectionInvitationManagerOnline extends BaseManager {
 
   public async invite(invitation: SignedInvitationWrite): Promise<{}> {
     const extra = {
-      method: "post",
+      method: "POST",
       body: msgpackEncode(invitation),
     };
 
@@ -704,7 +704,7 @@ export class CollectionInvitationManagerOnline extends BaseManager {
 
   public async disinvite(invitation: SignedInvitationRead): Promise<{}> {
     const extra = {
-      method: "delete",
+      method: "DELETE",
     };
 
     return this.newCall(["outgoing", invitation.uid], extra);
@@ -724,7 +724,7 @@ export class CollectionMemberManagerOnline extends BaseManager {
 
   public async remove(username: string): Promise<{}> {
     const extra = {
-      method: "delete",
+      method: "DELETE",
     };
 
     return this.newCall([username], extra);
@@ -732,7 +732,7 @@ export class CollectionMemberManagerOnline extends BaseManager {
 
   public async leave(): Promise<{}> {
     const extra = {
-      method: "post",
+      method: "POST",
     };
 
     return this.newCall(["leave"], extra);
@@ -740,7 +740,7 @@ export class CollectionMemberManagerOnline extends BaseManager {
 
   public async modifyAccessLevel(username: string, accessLevel: CollectionAccessLevel): Promise<{}> {
     const extra = {
-      method: "patch",
+      method: "PATCH",
       body: msgpackEncode({
         accessLevel,
       }),
