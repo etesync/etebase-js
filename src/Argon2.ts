@@ -1,7 +1,4 @@
 import { argon2id as hashWasmArgon2id } from "hash-wasm";
-import _sodium from "libsodium-wrappers";
-
-const sodium = _sodium;
 
 export interface Argon2Params {
   password: string;
@@ -52,9 +49,6 @@ export const argon2WebCrypto: Argon2Backend = async ({ password, salt, passes, m
 };
 
 export const argon2HashWasm: Argon2Backend = async ({ password, salt, passes, memoryKiB }) => {
-  if (password === "") {
-    throw new Argon2Unavailable("hash-wasm rejects empty passwords");
-  }
   return hashWasmArgon2id({
     password: utf8(password),
     salt,
@@ -64,15 +58,4 @@ export const argon2HashWasm: Argon2Backend = async ({ password, salt, passes, me
     hashLength: argon2HashLength,
     outputType: "binary",
   });
-};
-
-export const argon2Libsodium: Argon2Backend = async ({ password, salt, passes, memoryKiB }) => {
-  return sodium.crypto_pwhash(
-    argon2HashLength,
-    utf8(password),
-    salt,
-    passes,
-    memoryKiB * 1024,
-    sodium.crypto_pwhash_ALG_ARGON2ID13
-  );
 };

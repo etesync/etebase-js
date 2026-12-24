@@ -9,13 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `EncryptionError`, thrown when decryption fails or a key is invalid.
+
 ### Changed
 
-- Password key derivation (argon2id) uses the fastest implementation available: react-native-sodium on React Native, `node:crypto` on node, WebCrypto where the browser supports Argon2id, then hash-wasm, falling back to libsodium. This replaces `argon2-webworker`, and makes the browser bundle smaller.
+- Password key derivation (argon2id) uses the fastest implementation available: react-native-sodium on React Native, `node:crypto` on node, WebCrypto where the browser supports Argon2id, and otherwise hash-wasm. This replaces `argon2-webworker`. Empty passwords are rejected.
+- The cryptography uses the audited [noble](https://paulmillr.com/noble/) libraries instead of libsodium. Keys, ciphertexts and saved data are unchanged, which the shared Etebase test vectors check. The browser bundle drops from 760 kB to 207 kB. Crypto errors are now `EncryptionError`s.
+- Requires node 20.19 or 22.12 and newer, and an ES2020 environment (`BigInt`).
 
 ### Deprecated
 
 ### Removed
+
+- The `libsodium-wrappers` dependency.
 
 ### Fixed
 

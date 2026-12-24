@@ -49,6 +49,14 @@ export class IntegrityError extends ExtendableError {
   }
 }
 
+export class EncryptionError extends ExtendableError {
+  constructor(message: any) {
+    super(message);
+    Object.setPrototypeOf(this, EncryptionError.prototype);
+    this.name = "EncryptionError";
+  }
+}
+
 export class MissingContentError extends ExtendableError {
   constructor(message: any) {
     super(message);

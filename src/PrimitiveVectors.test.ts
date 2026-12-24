@@ -1,6 +1,5 @@
-import _sodium from "libsodium-wrappers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Argon2Unavailable, argon2HashWasm, argon2Libsodium, argon2Node, argon2WebCrypto } from "./Argon2";
+import { argon2HashWasm, argon2Node, argon2WebCrypto } from "./Argon2";
 import {
   BoxCryptoManager,
   CryptoMac,
@@ -18,12 +17,21 @@ import {
   bufferUnpadFixed,
   fromBase64,
   randomBytesDeterministic,
+  randomUniformWith,
   toBase64,
 } from "./Helpers";
+import {
+  aeadOpenDetached as aeadOpenDetachedRaw,
+  aeadOpen as aeadOpenRaw,
+  aeadSeal,
+  aeadSealDetached,
+  boxBeforenm,
+  generichash,
+  kdfDeriveFromKey,
+  secretboxOpen,
+  secretboxSeal,
+} from "./Primitives";
 import { AD_TAG, b64, b64Encode, KEY_TAG, loadPrimitives, MSG_TAG, pattern, SALT_TAG } from "./TestVectors";
-
-// The primitives that etebase-js calls on libsodium directly, rather than through a wrapper of its own
-const sodium = _sodium;
 
 beforeAll(async () => {
   await ready;
@@ -71,7 +79,7 @@ function hex(buf: Uint8Array | null): string | null {
 }
 
 function digest(buf: Uint8Array): string {
-  return b64Encode(sodium.crypto_generichash(32, buf));
+  return b64Encode(generichash(buf));
 }
 
 describe("argon2", () => {
@@ -79,8 +87,13 @@ describe("argon2", () => {
 
   it("derive_key", async () => {
     for (const v of vectors) {
-      const key = await deriveKey(b64(v.salt), v.password);
-      expect.soft(b64Encode(key), `password ${JSON.stringify(v.password)}`).toBe(v.key);
+      const label = `password ${JSON.stringify(v.password)}`;
+      // etebase-js rejects empty passwords on purpose
+      if (v.password === "") {
+        await expect(deriveKey(b64(v.salt), v.password), label).rejects.toThrow();
+        continue;
+      }
+      expect.soft(b64Encode(await deriveKey(b64(v.salt), v.password)), label).toBe(v.key);
     }
   }, 120_000);
 
@@ -89,24 +102,18 @@ describe("argon2", () => {
     node: argon2Node,
     webcrypto: argon2WebCrypto,
     "hash-wasm": argon2HashWasm,
-    libsodium: argon2Libsodium,
   };
   for (const [name, backend] of Object.entries(backends)) {
     it(`derive_key with ${name}`, async () => {
       for (const v of vectors) {
         const params = { password: v.password, salt: b64(v.salt), passes: 4, memoryKiB: 256 * 1024 };
-        if (name === "hash-wasm" && v.password === "") {
+        if (v.password === "") {
           continue;
         }
         expect.soft(b64Encode(await backend(params)), `password ${JSON.stringify(v.password)}`).toBe(v.key);
       }
     }, 120_000);
   }
-
-  it("the hash-wasm backend rejects empty passwords, so deriveKey moves on", async () => {
-    const params = { password: "", salt: new Uint8Array(16), passes: 1, memoryKiB: 8 };
-    await expect(argon2HashWasm(params)).rejects.toBeInstanceOf(Argon2Unavailable);
-  });
 });
 
 describe("crypto_manager", () => {
@@ -290,7 +297,7 @@ describe("box", () => {
 
   it("beforenm", () => {
     for (const v of vectors.beforenm) {
-      const shared = attempt(() => sodium.crypto_box_beforenm(b64(v.pubkey), b64(v.privkey)));
+      const shared = attempt(() => boxBeforenm(b64(v.pubkey), b64(v.privkey)));
       expect.soft(shared && b64Encode(shared), `pubkey ${v.pubkey}`).toBe(v.shared);
     }
   });
@@ -305,8 +312,19 @@ describe("randombytes", () => {
     }
   });
 
-  // etebase-js calls libsodium's randombytes_uniform, which has no way to supply the random values
-  it.skip("uniform");
+  it("uniform", () => {
+    for (const v of vectors.uniform) {
+      const values = [...v.values];
+      const output = randomUniformWith(v.upper_bound, () => {
+        const value = values.shift();
+        expect(value, `upper bound ${v.upper_bound}: drew more values than given`).toBeDefined();
+        return value;
+      });
+      const label = `upper bound ${v.upper_bound} values ${v.values}`;
+      expect.soft(output, label).toBe(v.output);
+      expect.soft(values, `${label}: unused values`).toEqual([]);
+    }
+  });
 });
 
 it("base64", () => {
@@ -410,44 +428,16 @@ describe("padding", () => {
 it("generichash", () => {
   for (const v of loadPrimitives("generichash").generichash) {
     const key = v.key_len === null ? null : pattern(v.key_len, KEY_TAG);
-    const hash = attempt(() => sodium.crypto_generichash(32, pattern(v.msg_len, MSG_TAG), key));
+    const hash = attempt(() => generichash(pattern(v.msg_len, MSG_TAG), key));
     expect.soft(hash && b64Encode(hash), `msg length ${v.msg_len} key length ${v.key_len}`).toBe(v.hash);
   }
 });
 
-describe("kdf", () => {
-  // libsodium-wrappers 0.7.6 only takes ids that fit in a signed 32 bit integer, and the context as a string,
-  // which it UTF-8 encodes, so contexts that aren't valid UTF-8 can't be passed.
-  const maxId = 2 ** 31 - 1;
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-
-  function contextString(context: Uint8Array): string | null {
-    try {
-      return decoder.decode(context);
-    } catch {
-      return null;
-    }
+it("kdf", () => {
+  for (const v of loadPrimitives("kdf").kdf) {
+    const subkey = kdfDeriveFromKey(BigInt(v.id), b64(v.context), b64(v.key));
+    expect.soft(b64Encode(subkey), `id ${v.id} context ${hex(b64(v.context))} key ${v.key}`).toBe(v.subkey);
   }
-
-  const vectors = loadPrimitives("kdf").kdf.map((v: any) => ({
-    ...v,
-    contextString: contextString(b64(v.context)),
-    usable: BigInt(v.id) <= BigInt(maxId),
-  }));
-
-  it("ids and contexts libsodium-wrappers can take", () => {
-    const usable = vectors.filter((v: any) => v.usable && v.contextString !== null);
-    expect(usable.length).toBeGreaterThan(0);
-    for (const v of usable) {
-      const subkey = sodium.crypto_kdf_derive_from_key(32, Number(v.id), v.contextString, b64(v.key));
-      expect.soft(b64Encode(subkey), `id ${v.id} context ${hex(b64(v.context))} key ${v.key}`).toBe(v.subkey);
-    }
-  });
-
-  it.skip(`ids above ${maxId} (${vectors.filter((v: any) => !v.usable).length} vectors)`);
-  it.skip(
-    `contexts that aren't valid UTF-8 (${vectors.filter((v: any) => v.usable && v.contextString === null).length} more vectors)`
-  );
 });
 
 describe("aead", () => {
@@ -460,14 +450,10 @@ describe("aead", () => {
       const msg = pattern(v.msg_len, MSG_TAG);
       const additional = ad(v.ad_len);
       const label = `msg length ${v.msg_len} ad length ${v.ad_len}`;
-      const cipher = concat(
-        nonce,
-        sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(msg, additional, null, nonce, key)
-      );
-      expect.soft(b64Encode(cipher), label).toBe(v.cipher);
-      const detached = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt_detached(msg, additional, null, nonce, key);
-      expect.soft(b64Encode(detached.mac), `${label}: tag`).toBe(v.tag);
-      expect.soft(b64Encode(concat(nonce, detached.ciphertext)), `${label}: detached`).toBe(v.detached);
+      expect.soft(b64Encode(aeadSeal(key, nonce, msg, additional)), label).toBe(v.cipher);
+      const [tag, detached] = aeadSealDetached(key, nonce, msg, additional);
+      expect.soft(b64Encode(tag), `${label}: tag`).toBe(v.tag);
+      expect.soft(b64Encode(detached), `${label}: detached`).toBe(v.detached);
       expect.soft(hex(aeadOpen(key, b64(v.cipher), additional)), `${label}: open`).toBe(hex(msg));
       expect
         .soft(hex(aeadOpenDetached(key, b64(v.detached), b64(v.tag), additional)), `${label}: open detached`)
@@ -476,28 +462,11 @@ describe("aead", () => {
   });
 
   function aeadOpen(key: Uint8Array, cipher: Uint8Array, additional: Uint8Array | null) {
-    return attempt(() =>
-      sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(
-        null,
-        cipher.subarray(24),
-        additional,
-        cipher.subarray(0, 24),
-        key
-      )
-    );
+    return attempt(() => aeadOpenRaw(key, cipher, additional));
   }
 
   function aeadOpenDetached(key: Uint8Array, cipher: Uint8Array, tag: Uint8Array, additional: Uint8Array | null) {
-    return attempt(() =>
-      sodium.crypto_aead_xchacha20poly1305_ietf_decrypt_detached(
-        null,
-        cipher.subarray(24),
-        tag,
-        additional,
-        cipher.subarray(0, 24),
-        key
-      )
-    );
+    return attempt(() => aeadOpenDetachedRaw(key, cipher, tag, additional));
   }
 
   it("open and open_detached", () => {
@@ -516,7 +485,7 @@ describe("secretbox", () => {
   const vectors = loadPrimitives("secretbox");
 
   function open(key: Uint8Array, cipher: Uint8Array) {
-    return attempt(() => sodium.crypto_secretbox_open_easy(cipher.subarray(24), cipher.subarray(0, 24), key));
+    return attempt(() => secretboxOpen(key, cipher));
   }
 
   it("seal", () => {
@@ -524,7 +493,7 @@ describe("secretbox", () => {
       const key = b64(v.key);
       const nonce = b64(v.nonce);
       const msg = pattern(v.msg_len, MSG_TAG);
-      const cipher = concat(nonce, sodium.crypto_secretbox_easy(msg, nonce, key));
+      const cipher = secretboxSeal(key, nonce, msg);
       expect.soft(b64Encode(cipher), `msg length ${v.msg_len}`).toBe(v.cipher);
       expect.soft(hex(open(key, cipher)), `msg length ${v.msg_len}: open`).toBe(hex(msg));
     }

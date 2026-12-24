@@ -2,7 +2,7 @@ import { defineConfig, type UserConfig } from "tsdown";
 
 const common = {
   entry: ["src/Etebase.ts"],
-  target: "es2018",
+  target: "es2020",
   sourcemap: true,
 } satisfies UserConfig;
 
@@ -22,8 +22,6 @@ export default defineConfig([
     platform: "browser",
     outDir: "dist/umd",
     outputOptions: { entryFileNames: "Etebase.js" },
-    // Only used by libsodium when running on node
-    inputOptions: { resolve: { alias: { path: false, fs: false, crypto: false } } },
     minify: true,
     dts: false,
     deps: { alwaysBundle: [/.*/], onlyBundle: false },
