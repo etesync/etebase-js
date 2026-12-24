@@ -195,10 +195,13 @@ export class Account {
   public async logout() {
     const authenticator = new Authenticator(this.serverUrl);
 
-    authenticator.logout(this.authToken!);
-    this.version = -1;
-    this.mainKey = new Uint8Array();
-    this.authToken = null;
+    try {
+      await authenticator.logout(this.authToken!);
+    } finally {
+      this.version = -1;
+      this.mainKey = new Uint8Array();
+      this.authToken = null;
+    }
   }
 
   public async changePassword(password: string) {

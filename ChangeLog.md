@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Content with repeated chunks (e.g. over 16 KiB of zeros or repeated text) was saved with wrong chunk indices, so reading it threw or returned the chunks in the wrong order. Such content is now saved correctly, and an out-of-range chunk index throws an `IntegrityError`. Content already saved this way by earlier versions cannot be recovered.
+- `Account.logout()` now waits for the server to end the session and throws if that fails, instead of leaving the request running with its error unhandled, which could crash node. The local session is cleared either way.
 
 ### Security
 
