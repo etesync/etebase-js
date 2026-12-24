@@ -3,18 +3,22 @@ if (typeof global !== "undefined" && !(global as any).document) {
   (global as any).document = {};
 }
 
-import * as Argon2Module from "argon2-webworker";
 import _sodium from "libsodium-wrappers";
 import type rnsodiumType from "react-native-sodium";
+import {
+  type Argon2Backend,
+  argon2HashLength,
+  argon2HashWasm,
+  argon2Libsodium,
+  argon2Node,
+  argon2WebCrypto,
+} from "./Argon2";
 import { Rollsum } from "./Chunker";
 import * as Constants from "./Constants";
 import { ProgrammingError } from "./Exceptions";
 import { numToUint8Array, symmetricNonceSize } from "./Helpers";
 
 const sodium = _sodium;
-
-// Strict ESM environments only expose the CommonJS module as the default export
-const Argon2: typeof Argon2Module = (Argon2Module as any).default ?? Argon2Module;
 
 let rnsodium: typeof rnsodiumType;
 
@@ -72,45 +76,32 @@ export async function deriveKey(
       throw new ProgrammingError("Passed invalid difficulty.");
   }
 
-  try {
-    const ret = await Argon2.hash({
-      hashLen: 32,
-      pass: password,
-      salt,
-      time: opslimit,
-      mem: sodium.crypto_pwhash_MEMLIMIT_MODERATE / 1024,
-      parallelism: 1,
-      type: Argon2.ArgonType.Argon2id,
-    });
-    return ret.hash;
-  } catch (e) {
-    if (typeof Worker !== "undefined") {
-      // Web worker failed
-      console.warn("Failed loading web worker!", e);
+  const params = { password, salt, passes: opslimit, memoryKiB: sodium.crypto_pwhash_MEMLIMIT_MODERATE / 1024 };
+  const backends: Argon2Backend[] = [argon2Node, argon2WebCrypto, argon2HashWasm];
+  if (rnsodium) {
+    backends.unshift(argon2ReactNative);
+  }
+  for (const backend of backends) {
+    try {
+      return await backend(params);
+    } catch {
+      // Unavailable here, try the next one
     }
   }
+  return argon2Libsodium(params);
+}
 
-  if (rnsodium) {
-    const ret = await rnsodium.crypto_pwhash(
-      32,
-      sodium.to_base64(sodium.from_string(password), sodium.base64_variants.ORIGINAL),
-      sodium.to_base64(salt, sodium.base64_variants.ORIGINAL),
-      opslimit,
-      sodium.crypto_pwhash_MEMLIMIT_MODERATE,
-      sodium.crypto_pwhash_ALG_DEFAULT
-    );
-    return sodium.from_base64(ret, sodium.base64_variants.ORIGINAL);
-  }
-
-  return sodium.crypto_pwhash(
-    32,
-    sodium.from_string(password),
-    salt,
-    opslimit,
-    sodium.crypto_pwhash_MEMLIMIT_MODERATE,
+const argon2ReactNative: Argon2Backend = async ({ password, salt, passes, memoryKiB }) => {
+  const ret = await rnsodium.crypto_pwhash(
+    argon2HashLength,
+    sodium.to_base64(sodium.from_string(password), sodium.base64_variants.ORIGINAL),
+    sodium.to_base64(salt, sodium.base64_variants.ORIGINAL),
+    passes,
+    memoryKiB * 1024,
     sodium.crypto_pwhash_ALG_DEFAULT
   );
-}
+  return sodium.from_base64(ret, sodium.base64_variants.ORIGINAL);
+};
 
 export class CryptoManager {
   protected version: number;

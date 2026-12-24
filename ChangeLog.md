@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Password key derivation (argon2id) uses the fastest implementation available: react-native-sodium on React Native, `node:crypto` on node, WebCrypto where the browser supports Argon2id, then hash-wasm, falling back to libsodium. This replaces `argon2-webworker`, and makes the browser bundle smaller.
+
 ### Deprecated
 
 ### Removed
