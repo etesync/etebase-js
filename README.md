@@ -39,12 +39,6 @@ await etebase.logout();
 
 There are more examples in the Guides section at https://docs.etebase.com/.
 
-## Known issues
-
-If you get build errors complaining about `export = URI;` from urijs then
-you need to set `compilerOptions.allowSyntheticDefaultImports` to true in
-`tsconfig.json`.
-
 # Examples of projects that use Etebase
 
 - [EteSync Notes](https://github.com/etesync/etesync-notes) - A secure,
