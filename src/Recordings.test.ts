@@ -5,11 +5,14 @@ import { PrefetchOption } from "./OnlineManagers";
 import {
   b64,
   b64Encode,
+  type Cached,
   type ItemMetadataSpec,
+  jsCachesPath,
   loadRecordings,
   type Recording,
   replay,
   type Scenario,
+  writeJson,
 } from "./TestVectors";
 
 const metaFields = ["type", "name", "mtime", "description", "color"] as const;
@@ -57,23 +60,34 @@ function findItem(sc: Scenario, uid: string) {
   return ret;
 }
 
-async function checkCollection(sc: Scenario, user: string, col: Etebase.Collection, context: string) {
+async function checkCollection(
+  sc: Scenario,
+  user: string,
+  col: Etebase.Collection,
+  context: string,
+  mayMissContent = false
+) {
   const spec = findCollection(sc, col.uid);
   const label = `${context}: collection ${spec.name}`;
   expect.soft(col.verify(), label).toBe(true);
   expect.soft(col.getCollectionType(), `${label}: type`).toBe(spec.type);
   expect.soft(knownMeta(col.getMeta()), `${label}: meta`).toEqual(spec.meta);
   expect.soft(b64Encode(metaRaw(col.item)), `${label}: raw meta`).toBe(spec.meta_raw);
-  expect.soft(b64Encode(await col.getContent()), `${label}: content`).toBe(spec.content);
+  const hasContent = !(mayMissContent && col.item.isMissingContent);
+  if (hasContent) {
+    expect.soft(b64Encode(await col.getContent()), `${label}: content`).toBe(spec.content);
+  }
   expect.soft(col.isDeleted, `${label}: deleted`).toBe(spec.deleted);
   expect.soft(accessLevelName(col.accessLevel), `${label}: access level`).toBe(spec.access[user]);
   const item = col.item;
   expect.soft(item.uid, `${label}: item uid`).toBe(col.uid);
   expect.soft(b64Encode(metaRaw(item)), `${label}: item raw meta`).toBe(spec.meta_raw);
-  expect.soft(b64Encode(await item.getContent()), `${label}: item content`).toBe(spec.content);
+  if (hasContent) {
+    expect.soft(b64Encode(await item.getContent()), `${label}: item content`).toBe(spec.content);
+  }
 }
 
-async function checkItem(sc: Scenario, item: Etebase.Item, context: string) {
+async function checkItem(sc: Scenario, item: Etebase.Item, context: string, mayMissContent = false) {
   const spec = findItem(sc, item.uid);
   const label = `${context}: item ${spec.name}`;
   expect.soft(item.verify(), label).toBe(true);
@@ -81,7 +95,9 @@ async function checkItem(sc: Scenario, item: Etebase.Item, context: string) {
   if (spec.meta !== null) {
     expect.soft(knownMeta(item.getMeta()), `${label}: meta`).toEqual(spec.meta);
   }
-  expect.soft(item.isMissingContent, `${label}: missing content`).toBe(false);
+  if (!mayMissContent) {
+    expect.soft(item.isMissingContent, `${label}: missing content`).toBe(false);
+  }
   if (!item.isMissingContent) {
     expect.soft(b64Encode(await item.getContent()), `${label}: content`).toBe(spec.content);
   }
@@ -91,7 +107,10 @@ async function checkItem(sc: Scenario, item: Etebase.Item, context: string) {
   }
 }
 
-async function readAccount(sc: Scenario, user: string, account: Etebase.Account, context: string) {
+type Read = [Etebase.Collection, Etebase.Item[]][];
+
+async function readAccount(sc: Scenario, user: string, account: Etebase.Account, context: string): Promise<Read> {
+  const read: Read = [];
   const colMgr = account.getCollectionManager();
   const invitationMgr = account.getInvitationManager();
   expect.soft(b64Encode(invitationMgr.pubkey), `${context}: identity public key`).toBe(sc.users[user].pubkey);
@@ -123,6 +142,8 @@ async function readAccount(sc: Scenario, user: string, account: Etebase.Account,
   for (const spec of visible) {
     const col = await colMgr.fetch(spec.uid);
     await checkCollection(sc, user, col, `${context}: fetch`);
+    const readItems: Etebase.Item[] = [];
+    read.push([col, readItems]);
     if (spec.deleted) {
       continue;
     }
@@ -141,6 +162,7 @@ async function readAccount(sc: Scenario, user: string, account: Etebase.Account,
         await itemMgr.downloadContent(item);
       }
       await checkItem(sc, item, `${context}: medium prefetch`);
+      readItems.push(item);
     }
 
     for (const item of items.data) {
@@ -160,9 +182,74 @@ async function readAccount(sc: Scenario, user: string, account: Etebase.Account,
       expect.soft(actual, `${context}: revisions of ${itemSpec.name}`).toEqual(itemSpec.revisions);
     }
   }
+  return read;
+}
+
+// The same objects as etebase-rs's generator saves: every collection, and the items of the collections the user owns
+function saveCaches(sc: Scenario, user: string, account: Etebase.Account, read: Read): Cached[] {
+  const colMgr = account.getCollectionManager();
+  const ret: Cached[] = [];
+  const add = (
+    kind: Cached["kind"],
+    col: Etebase.Collection,
+    save: (options: { saveContent: boolean }) => Uint8Array
+  ) => {
+    const without = b64Encode(save({ saveContent: false }));
+    const withContent = b64Encode(save({ saveContent: true }));
+    ret.push({ user, kind, collection_uid: col.uid, with_content: false, data: without });
+    if (withContent !== without) {
+      ret.push({ user, kind, collection_uid: col.uid, with_content: true, data: withContent });
+    }
+  };
+  for (const [col, items] of read) {
+    add("collection", col, (options) => colMgr.cacheSave(col, options));
+    if (findCollection(sc, col.uid).owner !== user) {
+      continue;
+    }
+    const itemMgr = colMgr.getItemManager(col);
+    for (const item of items) {
+      add("item", col, (options) => itemMgr.cacheSave(item, options));
+    }
+  }
+  return ret;
+}
+
+async function login(rec: Recording, user: string, run: (account: Etebase.Account) => Promise<void>) {
+  await Etebase.ready;
+  const server = await replay(rec.exchanges);
+  try {
+    await run(
+      await Etebase.Account.login(rec.scenario.users[user].username, rec.scenario.users[user].password, server.url)
+    );
+  } finally {
+    await server.close();
+    expect.soft(server.unmatched, "requests that matched no recorded exchange").toEqual([]);
+  }
 }
 
 const recordings: Recording[] = loadRecordings();
+
+// Each library has its own cache format, so only load the caches etebase-js saved: those in caches-etebase-js.json,
+// and caches.json of recordings etebase-js made
+function cachesInJsFormat(rec: Recording): Cached[] {
+  return [...(rec.name.startsWith("js-") ? rec.caches : []), ...(rec.jsCaches ?? [])];
+}
+
+// Writes caches-etebase-js.json for every recording, from what etebase-js reads back from it
+describe.runIf(process.env.ETEBASE_WRITE_CACHES)("write caches-etebase-js.json", () => {
+  for (const rec of recordings) {
+    it(rec.name, async () => {
+      const caches: Cached[] = [];
+      for (const session of rec.sessions) {
+        await login(rec, session.user, async (account) => {
+          const read = await readAccount(rec.scenario, session.user, account, session.user);
+          caches.push(...saveCaches(rec.scenario, session.user, account, read));
+        });
+      }
+      writeJson(jsCachesPath(rec.name), caches);
+    }, 120_000);
+  }
+});
 
 it("there are recordings", () => {
   expect(recordings.length).toBeGreaterThan(0);
@@ -170,17 +257,11 @@ it("there are recordings", () => {
 
 for (const rec of recordings) {
   describe(rec.name, () => {
-    for (const [user, spec] of Object.entries(rec.scenario.users)) {
+    for (const user of Object.keys(rec.scenario.users)) {
       it(`login and read: ${user}`, async () => {
-        await Etebase.ready;
-        const server = await replay(rec.exchanges);
-        try {
-          const account = await Etebase.Account.login(spec.username, spec.password, server.url);
+        await login(rec, user, async (account) => {
           await readAccount(rec.scenario, user, account, user);
-        } finally {
-          await server.close();
-          expect.soft(server.unmatched, "requests that matched no recorded exchange").toEqual([]);
-        }
+        });
       }, 120_000);
     }
 
@@ -197,20 +278,20 @@ for (const rec of recordings) {
 
         const colMgr = account.getCollectionManager();
         const cols = new Map<string, Etebase.Collection>();
-        const caches = rec.caches.filter((x) => x.user === session.user);
+        const caches = cachesInJsFormat(rec).filter((x) => x.user === session.user);
         expect(caches.length, `${context}: cached objects`).toBeGreaterThan(0);
         for (const cached of caches) {
           const label = `${context}: cached ${cached.kind} in ${cached.collection_uid}${cached.with_content ? " with content" : ""}`;
           if (cached.kind === "collection") {
             const col = colMgr.cacheLoad(b64(cached.data));
             expect.soft(col.uid, `${label}: uid`).toBe(cached.collection_uid);
-            await checkCollection(sc, session.user, col, label);
+            await checkCollection(sc, session.user, col, label, !cached.with_content);
             cols.set(col.uid, col);
           } else {
             const col = cols.get(cached.collection_uid);
             expect(col, `${label}: its collection comes earlier`).toBeDefined();
             const item = colMgr.getItemManager(col!).cacheLoad(b64(cached.data));
-            await checkItem(sc, item, label);
+            await checkItem(sc, item, label, !cached.with_content);
           }
         }
       });

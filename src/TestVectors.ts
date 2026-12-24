@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -101,8 +101,25 @@ export interface Recording {
   name: string;
   scenario: Scenario;
   sessions: { user: string; encryption_key: string | null; saved: string }[];
-  caches: { user: string; kind: "collection" | "item"; collection_uid: string; with_content: boolean; data: string }[];
+  caches: Cached[];
+  jsCaches: Cached[] | null;
   exchanges: Exchange[];
+}
+
+export interface Cached {
+  user: string;
+  kind: "collection" | "item";
+  collection_uid: string;
+  with_content: boolean;
+  data: string;
+}
+
+export function jsCachesPath(recording: string): string {
+  return join(vectorsDir, "recordings", recording, "caches-etebase-js.json");
+}
+
+export function writeJson(path: string, value: unknown) {
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 export function loadRecordings(): Recording[] {
@@ -121,6 +138,7 @@ export function loadRecordings(): Recording[] {
     scenario: readJson(join(dir, name, "scenario.json")),
     sessions: readJson(join(dir, name, "sessions.json")),
     caches: readJson(join(dir, name, "caches.json")),
+    jsCaches: existsSync(jsCachesPath(name)) ? readJson(jsCachesPath(name)) : null,
     exchanges: readJson(join(dir, name, "http.json")),
   }));
 }
