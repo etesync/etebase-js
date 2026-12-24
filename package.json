@@ -49,7 +49,7 @@
     "libsodium-wrappers": "0.7.6",
     "reconnecting-websocket": "^4.4.0",
     "urijs": "^1.19.11",
-    "ws": "^8.23.2"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",
