@@ -311,21 +311,24 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
 
     // Shuffle the items and save the ordering if we have more than one
     if (chunks.length > 0) {
-      const indices = shuffle(chunks);
+      const shuffledIndices = shuffle(chunks);
 
-      // Filter duplicates and construct the indice list.
       const uidIndices = new Map<string, number>();
-      chunks = chunks.filter((chunk, i) => {
+      const filteredIndices: number[] = [];
+      chunks = chunks.filter((chunk) => {
         const uid = chunk[0];
         const previousIndex = uidIndices.get(uid);
         if (previousIndex !== undefined) {
-          indices[i] = previousIndex;
+          filteredIndices.push(previousIndex);
           return false;
         } else {
-          uidIndices.set(uid, i);
+          const index = uidIndices.size;
+          uidIndices.set(uid, index);
+          filteredIndices.push(index);
           return true;
         }
       });
+      const indices = shuffledIndices.map((shuffledIndex) => filteredIndices[shuffledIndex]);
 
       // If we have more than one chunk we need to encode the mapping header in the last chunk
       if (indices.length > 1) {
@@ -367,7 +370,11 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
     if (indices.length > 1) {
       const sortedChunks: Uint8Array[] = [];
       for (const index of indices) {
-        sortedChunks.push(decryptedChunks[index]);
+        const chunk = decryptedChunks[index];
+        if (chunk === undefined) {
+          throw new IntegrityError("Got an invalid chunk index");
+        }
+        sortedChunks.push(chunk);
       }
 
       return concatArrayBuffersArrays(sortedChunks);

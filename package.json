@@ -33,7 +33,7 @@
     "build": "tsdown",
     "lint": "eslint src && tsc --noEmit",
     "test": "jest",
-    "test:unit": "jest src/Crypto.test.ts src/Helpers.test.ts",
+    "test:unit": "jest src/Crypto.test.ts src/Helpers.test.ts src/EncryptedModels.test.ts",
     "prepare": "npm run build",
     "prepublishOnly": "npm test && npm run lint"
   },

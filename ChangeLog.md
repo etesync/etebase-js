@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Content with repeated chunks (e.g. over 16 KiB of zeros or repeated text) was saved with wrong chunk indices, so reading it threw or returned the chunks in the wrong order. Such content is now saved correctly, and an out-of-range chunk index throws an `IntegrityError`. Content already saved this way by earlier versions cannot be recovered.
+
 ### Security
 
 ## Version 0.44.0 - 2026-12-15
