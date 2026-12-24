@@ -64,4 +64,4 @@ async function requestNode(url: string, options: RequestOptions = {}): Promise<R
   return ret;
 }
 
-export default ((typeof global === "undefined") || (global as any).XMLHttpRequest) ? request : requestNode;
+export default typeof global === "undefined" || (global as any).XMLHttpRequest ? request : requestNode;

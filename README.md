@@ -5,7 +5,6 @@
 
 The Etebase TypeScript client API for the web, node and react-native!
 
-
 [![GitHub tag](https://img.shields.io/github/tag/etesync/etebase-js.svg)](https://github.com/etesync/etebase-js/tags)
 [![NPM version](https://img.shields.io/npm/v/etebase.svg)](https://www.npmjs.com/package/etebase)
 [![Publish](https://github.com/etesync/etebase-js/actions/workflows/publish.yml/badge.svg)](https://github.com/etesync/etebase-js/actions/workflows/publish.yml)
@@ -32,7 +31,7 @@ library and dependencies.
 The following is a minimal example of how to change the Etebase password.
 
 ```typescript
-import * as Etebase from 'etebase';
+import * as Etebase from "etebase";
 const etebase = await Etebase.Account.login("username", "password");
 await etebase.changePassword("new password");
 await etebase.logout();
@@ -48,11 +47,11 @@ you need to set `compilerOptions.allowSyntheticDefaultImports` to true in
 
 # Examples of projects that use Etebase
 
-* [EteSync Notes](https://github.com/etesync/etesync-notes) - A secure,
+- [EteSync Notes](https://github.com/etesync/etesync-notes) - A secure,
   end-to-end encrypted, and privacy-respecting notes mobile application.
-* [EteSync Web](https://github.com/etesync/etesync-web) - A secure,
+- [EteSync Web](https://github.com/etesync/etesync-web) - A secure,
   end-to-end encrypted, and privacy-respecting notes web frontend application.
-* [EteSync DAV](https://github.com/etesync/etesync-dav) - Provides a local
+- [EteSync DAV](https://github.com/etesync/etesync-dav) - Provides a local
   CalDAV and CardDAV server that acts as an EteSync compatibility layer/adapter
   for clients such as Thunderbird, Outlook and Apple Contacts to connect with
   EteSync.

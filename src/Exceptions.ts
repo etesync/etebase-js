@@ -3,7 +3,7 @@ class ExtendableError extends Error {
     super(message);
     Object.setPrototypeOf(this, ExtendableError.prototype);
     this.name = "ExtendableError";
-    this.stack = (new Error(message)).stack;
+    this.stack = new Error(message).stack;
   }
 }
 
@@ -115,4 +115,3 @@ export class ProgrammingError extends ExtendableError {
     this.name = "ProgrammingError";
   }
 }
-

@@ -6,11 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!react-native-etebase",
-      "!experiments"
-    ]
+    "includes": ["**", "!react-native-etebase", "!experiments"]
   },
   "formatter": {
     "enabled": true,

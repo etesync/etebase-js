@@ -40,7 +40,11 @@ it("Repeated chunks round trip", async () => {
 });
 
 it("Repeated chunks are stored once", async () => {
-  const item = await EncryptedCollectionItem.create(parentCryptoManager(), { type: "test" }, new Uint8Array(300 * 1024));
+  const item = await EncryptedCollectionItem.create(
+    parentCryptoManager(),
+    { type: "test" },
+    new Uint8Array(300 * 1024)
+  );
   const uids = item.__getPendingChunks().map(([uid]) => uid);
   expect(new Set(uids).size).toEqual(uids.length);
 });

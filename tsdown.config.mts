@@ -12,7 +12,7 @@ export default defineConfig([
     format: ["esm", "cjs"],
     platform: "neutral",
     dts: true,
-    outExtensions: ({ format }) => (format === "cjs") ? { js: ".js", dts: ".d.ts" } : { js: ".mjs", dts: ".d.mts" },
+    outExtensions: ({ format }) => (format === "cjs" ? { js: ".js", dts: ".d.ts" } : { js: ".mjs", dts: ".d.mts" }),
   },
   {
     // Self-contained bundle for use directly in the browser

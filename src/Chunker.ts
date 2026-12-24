@@ -28,13 +28,13 @@ export class Rollsum {
 
   update(ch: number) {
     this.rollsumAdd(this.window[this.wofs], ch);
-    this.window[this.wofs] = (ch);
+    this.window[this.wofs] = ch;
     this.wofs = (this.wofs + 1) % windowSize;
   }
 
   private rollsumAdd(drop: number, add: number) {
     this.s1 = (this.s1 + add - drop) >>> 0;
-    this.s2 = (this.s2 + this.s1 - (windowSize * (drop + charOffset))) >>> 0;
+    this.s2 = (this.s2 + this.s1 - windowSize * (drop + charOffset)) >>> 0;
   }
 
   /**
@@ -42,6 +42,6 @@ export class Rollsum {
    * reaches the given number of the same consecutive low bits.
    */
   split(mask: number): boolean {
-    return ((this.s2 & (mask)) === mask);
+    return (this.s2 & mask) === mask;
   }
 }

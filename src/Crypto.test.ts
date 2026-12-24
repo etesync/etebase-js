@@ -1,9 +1,9 @@
 import { beforeAll, expect, it } from "vitest";
-import { CryptoManager, deriveKey, ready, getPrettyFingerprint, CryptoMac } from "./Crypto";
-import { USER } from "./TestConstants";
-
-import { fromBase64, toBase64, fromString } from "./Helpers";
 import { CURRENT_VERSION } from "./Constants";
+import { CryptoMac, CryptoManager, deriveKey, getPrettyFingerprint, ready } from "./Crypto";
+
+import { fromBase64, fromString, toBase64 } from "./Helpers";
+import { USER } from "./TestConstants";
 
 beforeAll(async () => {
   await ready;
@@ -122,14 +122,13 @@ it("Deterministic encryption pre-calculated values", () => {
 
   const cryptoManager = new CryptoManager(key, "Col", CURRENT_VERSION);
   const blocksize = 32;
-  for (let i = 0 ; i < blocksize * 2 ; i++) {
+  for (let i = 0; i < blocksize * 2; i++) {
     const buf = new Uint8Array(i);
     buf.fill(60);
     const cipher = cryptoManager.deterministicEncrypt(buf);
     expect(toBase64(cipher)).toEqual(preCalc[i]);
   }
 });
-
 
 it("Crypto mac", () => {
   const key = fromBase64(USER.key);
@@ -149,5 +148,7 @@ it("Pretty fingerprint", () => {
   const pubkey = fromBase64(USER.pubkey);
 
   const fingerprint = getPrettyFingerprint(pubkey);
-  expect(fingerprint).toEqual("45680   71497   88570   93128\n19189   84243   25687   20837\n47924   46071   54113   18789");
+  expect(fingerprint).toEqual(
+    "45680   71497   88570   93128\n19189   84243   25687   20837\n47924   46071   54113   18789"
+  );
 });

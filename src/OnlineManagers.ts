@@ -1,25 +1,36 @@
-import request, { type RequestOptions } from "./Request";
 import WebSocket from "isomorphic-ws";
 import ReconnectingWebSocket from "reconnecting-websocket";
-
 import URI from "urijs";
+import request, { type RequestOptions } from "./Request";
 
 export { deriveKey, ready } from "./Crypto";
-import { HttpError, UnauthorizedError, PermissionDeniedError, ConflictError, NetworkError, ProgrammingError, NotFoundError, TemporaryServerError, ServerError } from "./Exceptions";
-export * from "./Exceptions";
-import { type base64, msgpackEncode, msgpackDecode, toString } from "./Helpers";
 
 import {
+  ConflictError,
+  HttpError,
+  NetworkError,
+  NotFoundError,
+  PermissionDeniedError,
+  ProgrammingError,
+  ServerError,
+  TemporaryServerError,
+  UnauthorizedError,
+} from "./Exceptions";
+
+export * from "./Exceptions";
+
+import {
+  type ChunkJson,
   type CollectionAccessLevel,
-  type CollectionJsonRead,
   type CollectionItemJsonRead,
+  type CollectionItemRevisionJsonRead,
+  type CollectionJsonRead,
   EncryptedCollection,
   EncryptedCollectionItem,
   type SignedInvitationRead,
   type SignedInvitationWrite,
-  type CollectionItemRevisionJsonRead,
-  type ChunkJson,
 } from "./EncryptedModels";
+import { type base64, msgpackDecode, msgpackEncode, toString } from "./Helpers";
 
 export interface User {
   username: string;
@@ -144,7 +155,11 @@ class BaseNetwork {
     this.apiBase = URI(apiBase).normalize();
   }
 
-  public async newCall<T = any>(segments: string[] = [], extra: RequestOptions = {}, apiBaseIn: URI = this.apiBase): Promise<T> {
+  public async newCall<T = any>(
+    segments: string[] = [],
+    extra: RequestOptions = {},
+    apiBaseIn: URI = this.apiBase
+  ): Promise<T> {
     const apiBase = urlExtend(apiBaseIn, segments);
 
     extra = {
@@ -182,16 +197,20 @@ class BaseNetwork {
     } else {
       const content = data.detail || data.non_field_errors || strError;
       switch (response.status) {
-        case 401: throw new UnauthorizedError(content, data);
-        case 403: throw new PermissionDeniedError(content);
-        case 404: throw new NotFoundError(content);
-        case 409: throw new ConflictError(content);
+        case 401:
+          throw new UnauthorizedError(content, data);
+        case 403:
+          throw new PermissionDeniedError(content);
+        case 404:
+          throw new NotFoundError(content);
+        case 409:
+          throw new ConflictError(content);
         case 502:
         case 503:
         case 504:
           throw new TemporaryServerError(response.status, content, data);
         default: {
-          if ((response.status >= 500) && (response.status <= 599)) {
+          if (response.status >= 500 && response.status <= 599) {
             throw new ServerError(response.status, content, data);
           } else {
             throw new HttpError(response.status, content, data);
@@ -220,7 +239,13 @@ export class Authenticator extends BaseNetwork {
     }
   }
 
-  public async signup(user: User, salt: Uint8Array, loginPubkey: Uint8Array, pubkey: Uint8Array, encryptedContent: Uint8Array): Promise<LoginResponse> {
+  public async signup(
+    user: User,
+    salt: Uint8Array,
+    loginPubkey: Uint8Array,
+    pubkey: Uint8Array,
+    encryptedContent: Uint8Array
+  ): Promise<LoginResponse> {
     user = {
       username: user.username,
       email: user.email,
@@ -275,7 +300,7 @@ export class Authenticator extends BaseNetwork {
       method: "post",
       headers: {
         "Content-Type": "application/msgpack",
-        "Authorization": `Token ${authToken}`,
+        Authorization: `Token ${authToken}`,
       },
     };
 
@@ -287,7 +312,7 @@ export class Authenticator extends BaseNetwork {
       method: "post",
       headers: {
         "Content-Type": "application/msgpack",
-        "Authorization": `Token ${authToken}`,
+        Authorization: `Token ${authToken}`,
       },
       body: msgpackEncode({
         response: response,
@@ -303,7 +328,7 @@ export class Authenticator extends BaseNetwork {
       method: "post",
       headers: {
         "Content-Type": "application/msgpack",
-        "Authorization": `Token ${authToken}`,
+        Authorization: `Token ${authToken}`,
       },
     };
 
@@ -321,12 +346,16 @@ class BaseManager extends BaseNetwork {
     this.apiBase = urlExtend(this.apiBase, ["api", "v1"].concat(segments));
   }
 
-  public newCall<T = any>(segments: string[] = [], extra: RequestOptions = {}, apiBase: URI = this.apiBase): Promise<T> {
+  public newCall<T = any>(
+    segments: string[] = [],
+    extra: RequestOptions = {},
+    apiBase: URI = this.apiBase
+  ): Promise<T> {
     extra = {
       ...extra,
       headers: {
         "Content-Type": "application/msgpack",
-        "Authorization": `Token ${this.etebase.authToken}`,
+        Authorization: `Token ${this.etebase.authToken}`,
         ...extra.headers,
       },
     };
@@ -342,9 +371,9 @@ class BaseManager extends BaseNetwork {
     const { stoken, prefetch, limit, withCollection, iterator } = options;
 
     return this.apiBase.clone().search({
-      stoken: (stoken !== null) ? stoken : undefined,
-      iterator: (iterator !== null) ? iterator : undefined,
-      limit: (limit && (limit > 0)) ? limit : undefined,
+      stoken: stoken !== null ? stoken : undefined,
+      iterator: iterator !== null ? iterator : undefined,
+      limit: limit && limit > 0 ? limit : undefined,
       withCollection: withCollection,
       prefetch,
     });
@@ -363,7 +392,10 @@ export class CollectionManagerOnline extends BaseManager {
     return EncryptedCollection.deserialize(json);
   }
 
-  public async list(collectionTypes: Uint8Array[], options?: FetchOptions): Promise<CollectionListResponse<EncryptedCollection>> {
+  public async list(
+    collectionTypes: Uint8Array[],
+    options?: FetchOptions
+  ): Promise<CollectionListResponse<EncryptedCollection>> {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
@@ -412,21 +444,30 @@ export class CollectionItemManagerOnline extends BaseManager {
     };
   }
 
-  public async itemRevisions(item: EncryptedCollectionItem, options?: RevisionsFetchOptions): Promise<IteratorListResponse<EncryptedCollectionItem>> {
+  public async itemRevisions(
+    item: EncryptedCollectionItem,
+    options?: RevisionsFetchOptions
+  ): Promise<IteratorListResponse<EncryptedCollectionItem>> {
     const apiBase = this.urlFromFetchOptions(options);
 
     const { uid, encryptionKey, version } = item.serialize();
 
-    const json = await this.newCall<IteratorListResponse<CollectionItemRevisionJsonRead>>([item.uid, "revision"], undefined, apiBase);
+    const json = await this.newCall<IteratorListResponse<CollectionItemRevisionJsonRead>>(
+      [item.uid, "revision"],
+      undefined,
+      apiBase
+    );
     return {
       ...json,
-      data: json.data.map((val) => EncryptedCollectionItem.deserialize({
-        uid,
-        encryptionKey,
-        version,
-        etag: val.uid, // We give revisions their old etag
-        content: val,
-      })),
+      data: json.data.map((val) =>
+        EncryptedCollectionItem.deserialize({
+          uid,
+          encryptionKey,
+          version,
+          etag: val.uid, // We give revisions their old etag
+          content: val,
+        })
+      ),
     };
   }
 
@@ -439,17 +480,24 @@ export class CollectionItemManagerOnline extends BaseManager {
     return this.newCall(undefined, extra);
   }
 
-  public async fetchUpdates(items: EncryptedCollectionItem[], options?: ItemFetchOptions): Promise<CollectionItemListResponse<EncryptedCollectionItem>> {
+  public async fetchUpdates(
+    items: EncryptedCollectionItem[],
+    options?: ItemFetchOptions
+  ): Promise<CollectionItemListResponse<EncryptedCollectionItem>> {
     const apiBase = this.urlFromFetchOptions(options);
     // We only use stoken if available
     const wantEtag = !options?.stoken;
 
     const extra = {
       method: "post",
-      body: msgpackEncode(items.map((x) => ({ uid: x.uid, etag: ((wantEtag) ? x.lastEtag : undefined) }))),
+      body: msgpackEncode(items.map((x) => ({ uid: x.uid, etag: wantEtag ? x.lastEtag : undefined }))),
     };
 
-    const json = await this.newCall<CollectionItemListResponse<CollectionItemJsonRead>>(["fetch_updates"], extra, apiBase);
+    const json = await this.newCall<CollectionItemListResponse<CollectionItemJsonRead>>(
+      ["fetch_updates"],
+      extra,
+      apiBase
+    );
     const data = json.data;
     return {
       ...json,
@@ -457,7 +505,10 @@ export class CollectionItemManagerOnline extends BaseManager {
     };
   }
 
-  public async fetchMulti(items: base64[], options?: ItemFetchOptions): Promise<CollectionItemListResponse<EncryptedCollectionItem>> {
+  public async fetchMulti(
+    items: base64[],
+    options?: ItemFetchOptions
+  ): Promise<CollectionItemListResponse<EncryptedCollectionItem>> {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
@@ -465,7 +516,11 @@ export class CollectionItemManagerOnline extends BaseManager {
       body: msgpackEncode(items.map((x) => ({ uid: x }))),
     };
 
-    const json = await this.newCall<CollectionItemListResponse<CollectionItemJsonRead>>(["fetch_updates"], extra, apiBase);
+    const json = await this.newCall<CollectionItemListResponse<CollectionItemJsonRead>>(
+      ["fetch_updates"],
+      extra,
+      apiBase
+    );
     const data = json.data;
     return {
       ...json,
@@ -473,7 +528,11 @@ export class CollectionItemManagerOnline extends BaseManager {
     };
   }
 
-  public batch(items: EncryptedCollectionItem[], deps?: EncryptedCollectionItem[], options?: ItemFetchOptions): Promise<{}> {
+  public batch(
+    items: EncryptedCollectionItem[],
+    deps?: EncryptedCollectionItem[],
+    options?: ItemFetchOptions
+  ): Promise<{}> {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
@@ -487,7 +546,11 @@ export class CollectionItemManagerOnline extends BaseManager {
     return this.newCall(["batch"], extra, apiBase);
   }
 
-  public transaction(items: EncryptedCollectionItem[], deps?: EncryptedCollectionItem[], options?: ItemFetchOptions): Promise<{}> {
+  public transaction(
+    items: EncryptedCollectionItem[],
+    deps?: EncryptedCollectionItem[],
+    options?: ItemFetchOptions
+  ): Promise<{}> {
     const apiBase = this.urlFromFetchOptions(options);
 
     const extra = {
@@ -521,13 +584,20 @@ export class CollectionItemManagerOnline extends BaseManager {
     return this.newCall([item.uid, "chunk", chunkUid], extra, apiBase);
   }
 
-  public chunkDownload(item: EncryptedCollectionItem, chunkUid: base64, options?: ItemFetchOptions): Promise<Uint8Array> {
+  public chunkDownload(
+    item: EncryptedCollectionItem,
+    chunkUid: base64,
+    options?: ItemFetchOptions
+  ): Promise<Uint8Array> {
     const apiBase = this.urlFromFetchOptions(options);
 
     return this.newCall([item.uid, "chunk", chunkUid, "download"], undefined, apiBase);
   }
 
-  public async subscribeChanges(cb: (data: CollectionItemListResponse<EncryptedCollectionItem>) => void, options_?: ItemFetchOptions): Promise<WebSocketHandle> {
+  public async subscribeChanges(
+    cb: (data: CollectionItemListResponse<EncryptedCollectionItem>) => void,
+    options_?: ItemFetchOptions
+  ): Promise<WebSocketHandle> {
     const options: ItemFetchOptions = { ...options_ };
     const getUrlOptions = async (): Promise<WebSocketUrlOptions> => {
       const extra = {
@@ -559,27 +629,43 @@ export class CollectionInvitationManagerOnline extends BaseManager {
     super(etebase, ["invitation"]);
   }
 
-  public async listIncoming(options?: InvitationFetchOptions): Promise<CollectionInvitationListResponse<SignedInvitationRead>> {
+  public async listIncoming(
+    options?: InvitationFetchOptions
+  ): Promise<CollectionInvitationListResponse<SignedInvitationRead>> {
     const apiBase = this.urlFromFetchOptions(options);
 
-    const json = await this.newCall<CollectionInvitationListResponse<SignedInvitationRead>>(["incoming"], undefined, apiBase);
+    const json = await this.newCall<CollectionInvitationListResponse<SignedInvitationRead>>(
+      ["incoming"],
+      undefined,
+      apiBase
+    );
     return {
       ...json,
       data: json.data.map((val) => val),
     };
   }
 
-  public async listOutgoing(options?: InvitationFetchOptions): Promise<CollectionInvitationListResponse<SignedInvitationRead>> {
+  public async listOutgoing(
+    options?: InvitationFetchOptions
+  ): Promise<CollectionInvitationListResponse<SignedInvitationRead>> {
     const apiBase = this.urlFromFetchOptions(options);
 
-    const json = await this.newCall<CollectionInvitationListResponse<SignedInvitationRead>>(["outgoing"], undefined, apiBase);
+    const json = await this.newCall<CollectionInvitationListResponse<SignedInvitationRead>>(
+      ["outgoing"],
+      undefined,
+      apiBase
+    );
     return {
       ...json,
       data: json.data.map((val) => val),
     };
   }
 
-  public async accept(invitation: SignedInvitationRead, collectionType: Uint8Array, encryptionKey: Uint8Array): Promise<{}> {
+  public async accept(
+    invitation: SignedInvitationRead,
+    collectionType: Uint8Array,
+    encryptionKey: Uint8Array
+  ): Promise<{}> {
     const extra = {
       method: "post",
       body: msgpackEncode({
@@ -711,7 +797,7 @@ export class WebSocketManagerOnline extends BaseManager {
   }
 
   public async subscribe(cb: WebSocketCbType): Promise<WebSocketHandle> {
-    const protocol = (this.apiBase.protocol() === "https") ? "wss" : "ws";
+    const protocol = this.apiBase.protocol() === "https" ? "wss" : "ws";
 
     const urlProvider = async () => {
       const options = await this.getUrlOptions();

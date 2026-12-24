@@ -1,17 +1,15 @@
 // Shim document if it doesn't exist (e.g. on React native)
-if ((typeof global !== "undefined") && !(global as any).document) {
+if (typeof global !== "undefined" && !(global as any).document) {
   (global as any).document = {};
 }
-import _sodium from "libsodium-wrappers";
+
 import * as Argon2Module from "argon2-webworker";
-
-import * as Constants from "./Constants";
-import { numToUint8Array, symmetricNonceSize } from "./Helpers";
-
-import { Rollsum } from "./Chunker";
-
+import _sodium from "libsodium-wrappers";
 import type rnsodiumType from "react-native-sodium";
+import { Rollsum } from "./Chunker";
+import * as Constants from "./Constants";
 import { ProgrammingError } from "./Exceptions";
+import { numToUint8Array, symmetricNonceSize } from "./Helpers";
 
 const sodium = _sodium;
 
@@ -52,7 +50,11 @@ export enum KeyDerivationDifficulty {
   Easy = 10,
 }
 
-export async function deriveKey(salt: Uint8Array, password: string, difficulty = KeyDerivationDifficulty.Hard): Promise<Uint8Array> {
+export async function deriveKey(
+  salt: Uint8Array,
+  password: string,
+  difficulty = KeyDerivationDifficulty.Hard
+): Promise<Uint8Array> {
   salt = salt.subarray(0, sodium.crypto_pwhash_SALTBYTES);
   let opslimit: number;
 
@@ -68,7 +70,6 @@ export async function deriveKey(salt: Uint8Array, password: string, difficulty =
       break;
     default:
       throw new ProgrammingError("Passed invalid difficulty.");
-
   }
 
   try {
@@ -83,7 +84,7 @@ export async function deriveKey(salt: Uint8Array, password: string, difficulty =
     });
     return ret.hash;
   } catch (e) {
-    if (typeof(Worker) !== "undefined") {
+    if (typeof Worker !== "undefined") {
       // Web worker failed
       console.warn("Failed loading web worker!", e);
     }
@@ -133,8 +134,10 @@ export class CryptoManager {
 
   public encrypt(message: Uint8Array, additionalData: Uint8Array | null = null): Uint8Array {
     const nonce = sodium.randombytes_buf(symmetricNonceSize);
-    return concatArrayBuffers(nonce,
-      sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(message, additionalData, null, nonce, this.cipherKey));
+    return concatArrayBuffers(
+      nonce,
+      sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(message, additionalData, null, nonce, this.cipherKey)
+    );
   }
 
   public decrypt(nonceCiphertext: Uint8Array, additionalData: Uint8Array | null = null): Uint8Array {
@@ -145,20 +148,45 @@ export class CryptoManager {
 
   public encryptDetached(message: Uint8Array, additionalData: Uint8Array | null = null): [Uint8Array, Uint8Array] {
     const nonce = sodium.randombytes_buf(symmetricNonceSize);
-    const ret = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt_detached(message, additionalData, null, nonce, this.cipherKey);
+    const ret = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt_detached(
+      message,
+      additionalData,
+      null,
+      nonce,
+      this.cipherKey
+    );
     return [ret.mac, concatArrayBuffers(nonce, ret.ciphertext)];
   }
 
-  public decryptDetached(nonceCiphertext: Uint8Array, mac: Uint8Array, additionalData: Uint8Array | null = null): Uint8Array {
+  public decryptDetached(
+    nonceCiphertext: Uint8Array,
+    mac: Uint8Array,
+    additionalData: Uint8Array | null = null
+  ): Uint8Array {
     const nonce = nonceCiphertext.subarray(0, symmetricNonceSize);
     const ciphertext = nonceCiphertext.subarray(symmetricNonceSize);
-    return sodium.crypto_aead_xchacha20poly1305_ietf_decrypt_detached(null, ciphertext, mac, additionalData, nonce, this.cipherKey);
+    return sodium.crypto_aead_xchacha20poly1305_ietf_decrypt_detached(
+      null,
+      ciphertext,
+      mac,
+      additionalData,
+      nonce,
+      this.cipherKey
+    );
   }
 
   public verify(nonceCiphertext: Uint8Array, mac: Uint8Array, additionalData: Uint8Array | null = null): boolean {
     const nonce = nonceCiphertext.subarray(0, symmetricNonceSize);
     const ciphertext = nonceCiphertext.subarray(symmetricNonceSize);
-    sodium.crypto_aead_xchacha20poly1305_ietf_decrypt_detached(null, ciphertext, mac, additionalData, nonce, this.cipherKey, null);
+    sodium.crypto_aead_xchacha20poly1305_ietf_decrypt_detached(
+      null,
+      ciphertext,
+      mac,
+      additionalData,
+      nonce,
+      this.cipherKey,
+      null
+    );
     return true;
   }
 
@@ -167,14 +195,28 @@ export class CryptoManager {
     // just have the mac be used to verify. Though that function is not exposed in libsodium.js (the slimmer version),
     // and it's easier to get wrong, so we are just using the full xchacha20poly1305 we already use anyway.
     const nonce = this.calculateMac(message).subarray(0, symmetricNonceSize);
-    return concatArrayBuffers(nonce,
-      sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(message, additionalData, null, nonce, this.determinsticEncryptionKey));
+    return concatArrayBuffers(
+      nonce,
+      sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(
+        message,
+        additionalData,
+        null,
+        nonce,
+        this.determinsticEncryptionKey
+      )
+    );
   }
 
   public deterministicDecrypt(nonceCiphertext: Uint8Array, additionalData: Uint8Array | null = null): Uint8Array {
     const nonce = nonceCiphertext.subarray(0, symmetricNonceSize);
     const ciphertext = nonceCiphertext.subarray(symmetricNonceSize);
-    return sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(null, ciphertext, additionalData, nonce, this.determinsticEncryptionKey);
+    return sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(
+      null,
+      ciphertext,
+      additionalData,
+      nonce,
+      this.determinsticEncryptionKey
+    );
   }
 
   public deriveSubkey(salt: Uint8Array): Uint8Array {
@@ -182,12 +224,12 @@ export class CryptoManager {
   }
 
   public getCryptoMac(withKey = true) {
-    const key = (withKey) ? this.macKey : null;
+    const key = withKey ? this.macKey : null;
     return new CryptoMac(key);
   }
 
   public calculateMac(message: Uint8Array, withKey = true) {
-    const key = (withKey) ? this.macKey : null;
+    const key = withKey ? this.macKey : null;
     return sodium.crypto_generichash(32, message, key);
   }
 
@@ -291,9 +333,7 @@ export class CryptoMac {
 }
 
 function getEncodedChunk(content: Uint8Array, offset: number) {
-  const num = ((content[offset] << 16) +
-    (content[offset + 1] << 8) +
-    content[offset + 2]) % 100000;
+  const num = ((content[offset] << 16) + (content[offset + 1] << 8) + content[offset + 2]) % 100000;
   return num.toString().padStart(5, "0");
 }
 
@@ -305,10 +345,10 @@ export function getPrettyFingerprint(content: Uint8Array, delimiter = "   ") {
    */
   let ret = "";
   let lastNum = 0;
-  for (let i = 0 ; i < 10 ; i++) {
-    const suffix = (i % 4 === 3) ? "\n" : delimiter;
+  for (let i = 0; i < 10; i++) {
+    const suffix = i % 4 === 3 ? "\n" : delimiter;
     ret += getEncodedChunk(fingerprint, i * 3) + suffix;
-    lastNum = (lastNum << 3) | ((fingerprint[i] & 0xE0) >>> 5);
+    lastNum = (lastNum << 3) | ((fingerprint[i] & 0xe0) >>> 5);
   }
   ret += getEncodedChunk(fingerprint, 29) + delimiter;
   ret += (lastNum % 100000).toString().padStart(5, "0");

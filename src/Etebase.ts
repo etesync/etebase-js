@@ -2,45 +2,65 @@ import URI from "urijs";
 
 import * as Constants from "./Constants";
 
-import { deriveKey, concatArrayBuffers, BoxCryptoManager, ready } from "./Crypto";
-export { ready, getPrettyFingerprint, _setRnSodium, deriveKey, KeyDerivationDifficulty } from "./Crypto";
+import { BoxCryptoManager, concatArrayBuffers, deriveKey, ready } from "./Crypto";
+
+export { _setRnSodium, deriveKey, getPrettyFingerprint, KeyDerivationDifficulty, ready } from "./Crypto";
+
 import { ConflictError, UnauthorizedError } from "./Exceptions";
+
 export * from "./Exceptions";
-import { type base64, fromBase64, toBase64, fromString, toString, randomBytes, symmetricKeyLength, msgpackEncode, msgpackDecode, bufferUnpad } from "./Helpers";
-export { type base64, fromBase64, toBase64, randomBytes } from "./Helpers";
+
+import {
+  type base64,
+  bufferUnpad,
+  fromBase64,
+  fromString,
+  msgpackDecode,
+  msgpackEncode,
+  randomBytes,
+  symmetricKeyLength,
+  toBase64,
+  toString,
+} from "./Helpers";
+
+export { type base64, fromBase64, randomBytes, toBase64 } from "./Helpers";
 
 import {
   type CollectionAccessLevel,
   type CollectionCryptoManager,
-  type MinimalCollectionCryptoManager,
   type CollectionItemCryptoManager,
-  type ItemMetadata,
   EncryptedCollection,
   EncryptedCollectionItem,
   getMainCryptoManager,
+  type ItemMetadata,
+  type MinimalCollectionCryptoManager,
   StorageCryptoManager,
 } from "./EncryptedModels";
+
 export * from "./EncryptedModels"; // FIXME: cherry-pick what we export
+
+import { ProgrammingError } from "./Exceptions";
 import {
   Authenticator,
-  CollectionManagerOnline,
-  CollectionItemManagerOnline,
-  type CollectionItemListResponse,
   CollectionInvitationManagerOnline,
+  type CollectionItemListResponse,
+  CollectionItemManagerOnline,
+  CollectionManagerOnline,
   CollectionMemberManagerOnline,
   type FetchOptions,
+  type InvitationFetchOptions,
   type ItemFetchOptions,
   type LoginResponseUser,
-  type User,
   type MemberFetchOptions,
-  type InvitationFetchOptions,
   type RevisionsFetchOptions,
+  type User,
   type WebSocketHandle,
 } from "./OnlineManagers";
-import { ProgrammingError } from "./Exceptions";
-export type { User, CollectionMember, FetchOptions, ItemFetchOptions } from "./OnlineManagers";
+
+export type { CollectionMember, FetchOptions, ItemFetchOptions, User } from "./OnlineManagers";
 
 import { CURRENT_VERSION } from "./Constants";
+
 export { CURRENT_VERSION } from "./Constants";
 
 export interface AccountData {
@@ -91,7 +111,13 @@ export class Account {
     const accountKey = randomBytes(symmetricKeyLength);
     const encryptedContent = mainCryptoManager.encrypt(concatArrayBuffers(accountKey, identityCryptoManager.privkey));
 
-    const loginResponse = await authenticator.signup(user, salt, loginCryptoManager.pubkey, identityCryptoManager.pubkey, encryptedContent);
+    const loginResponse = await authenticator.signup(
+      user,
+      salt,
+      loginCryptoManager.pubkey,
+      identityCryptoManager.pubkey,
+      encryptedContent
+    );
 
     const ret = new this(mainKey, version);
 
@@ -111,7 +137,7 @@ export class Account {
     try {
       loginChallenge = await authenticator.getLoginChallenge(username);
     } catch (e) {
-      if ((e instanceof UnauthorizedError) && (e.content?.code === "user_not_init")) {
+      if (e instanceof UnauthorizedError && e.content?.code === "user_not_init") {
         const user = {
           username,
           email: "init@localhost",
@@ -260,7 +286,6 @@ export class Account {
 
   public getInvitationManager() {
     return new CollectionInvitationManager(this);
-
   }
 
   public _getCryptoManager() {
@@ -292,7 +317,7 @@ export class CollectionManager {
   }
 
   public async create<T>(colType: string, meta: ItemMetadata<T>, content: Uint8Array | string): Promise<Collection> {
-    const uintcontent = (content instanceof Uint8Array) ? content : fromString(content);
+    const uintcontent = content instanceof Uint8Array ? content : fromString(content);
     const mainCryptoManager = this.etebase._getCryptoManager();
     const encryptedCollection = await EncryptedCollection.create(mainCryptoManager, colType, meta, uintcontent);
     return new Collection(encryptedCollection.getCryptoManager(mainCryptoManager), encryptedCollection);
@@ -306,7 +331,7 @@ export class CollectionManager {
 
   public async list(colType: string | string[], options?: FetchOptions) {
     const mainCryptoManager = this.etebase._getCryptoManager();
-    const colTypes = (Array.isArray(colType)) ? colType : [colType];
+    const colTypes = Array.isArray(colType) ? colType : [colType];
     const collectionTypes = colTypes.map((x) => mainCryptoManager.colTypeToUid(x));
     const ret = await this.onlineManager.list(collectionTypes, options);
     return {
@@ -372,7 +397,7 @@ export class ItemManager {
   }
 
   public async create<T>(meta: ItemMetadata<T>, content: Uint8Array | string): Promise<Item> {
-    const uintcontent = (content instanceof Uint8Array) ? content : fromString(content);
+    const uintcontent = content instanceof Uint8Array ? content : fromString(content);
     const encryptedItem = await EncryptedCollectionItem.create(this.collectionCryptoManager, meta, uintcontent);
     return new Item(this.collectionUid, encryptedItem.getCryptoManager(this.collectionCryptoManager), encryptedItem);
   }
@@ -402,7 +427,9 @@ export class ItemManager {
   private itemsPrepareForUpload(items?: Item[] | null) {
     return items?.map((x) => {
       if (x.collectionUid !== this.collectionUid) {
-        throw new ProgrammingError(`Uploading an item belonging to collection ${x.collectionUid} to another collection (${this.collectionUid}) is not allowed!`);
+        throw new ProgrammingError(
+          `Uploading an item belonging to collection ${x.collectionUid} to another collection (${this.collectionUid}) is not allowed!`
+        );
       }
       return x.encryptedItem;
     });
@@ -466,7 +493,10 @@ export class ItemManager {
     }
   }
 
-  public async subscribeChanges(cb: (data: CollectionItemListResponse<Item>) => void, options?: ItemFetchOptions): Promise<WebSocketHandle> {
+  public async subscribeChanges(
+    cb: (data: CollectionItemListResponse<Item>) => void,
+    options?: ItemFetchOptions
+  ): Promise<WebSocketHandle> {
     return this.onlineManager.subscribeChanges(async (ret) => {
       cb({
         ...ret,
@@ -523,7 +553,9 @@ export class CollectionInvitationManager {
   public async accept(invitation: SignedInvitation) {
     const mainCryptoManager = this.etebase._getCryptoManager();
     const identCryptoManager = this.etebase._getIdentityCryptoManager();
-    const content = msgpackDecode(bufferUnpad(identCryptoManager.decrypt(invitation.signedEncryptionKey, invitation.fromPubkey))) as SignedInvitationContent;
+    const content = msgpackDecode(
+      bufferUnpad(identCryptoManager.decrypt(invitation.signedEncryptionKey, invitation.fromPubkey))
+    ) as SignedInvitationContent;
     const colTypeUid = mainCryptoManager.colTypeToUid(content.collectionType);
     const encryptedEncryptionKey = mainCryptoManager.encrypt(content.encryptionKey, colTypeUid);
     return this.onlineManager.accept(invitation, colTypeUid, encryptedEncryptionKey);
@@ -537,10 +569,21 @@ export class CollectionInvitationManager {
     return await this.onlineManager.fetchUserProfile(username);
   }
 
-  public async invite(col: Collection, username: string, pubkey: Uint8Array, accessLevel: CollectionAccessLevel): Promise<void> {
+  public async invite(
+    col: Collection,
+    username: string,
+    pubkey: Uint8Array,
+    accessLevel: CollectionAccessLevel
+  ): Promise<void> {
     const mainCryptoManager = this.etebase._getCryptoManager();
     const identCryptoManager = this.etebase._getIdentityCryptoManager();
-    const invitation = await col.encryptedCollection.createInvitation(mainCryptoManager, identCryptoManager, username, pubkey, accessLevel);
+    const invitation = await col.encryptedCollection.createInvitation(
+      mainCryptoManager,
+      identCryptoManager,
+      username,
+      pubkey,
+      accessLevel
+    );
     await this.onlineManager.invite(invitation);
   }
 
@@ -607,7 +650,7 @@ export class Collection {
   }
 
   public async setContent(content: Uint8Array | string): Promise<void> {
-    const uintcontent = (content instanceof Uint8Array) ? content : fromString(content);
+    const uintcontent = content instanceof Uint8Array ? content : fromString(content);
     await this.encryptedCollection.setContent(this.cryptoManager, uintcontent);
   }
 
@@ -664,7 +707,11 @@ export class Item {
   public readonly encryptedItem: EncryptedCollectionItem;
   public readonly collectionUid: string; // The uid of the collection this item belongs to
 
-  public constructor(collectionUid: string, cryptoManager: CollectionItemCryptoManager, encryptedItem: EncryptedCollectionItem) {
+  public constructor(
+    collectionUid: string,
+    cryptoManager: CollectionItemCryptoManager,
+    encryptedItem: EncryptedCollectionItem
+  ) {
     this.cryptoManager = cryptoManager;
     this.encryptedItem = encryptedItem;
     this.collectionUid = collectionUid;
@@ -683,7 +730,7 @@ export class Item {
   }
 
   public async setContent(content: Uint8Array | string): Promise<void> {
-    const uintcontent = (content instanceof Uint8Array) ? content : fromString(content);
+    const uintcontent = content instanceof Uint8Array ? content : fromString(content);
     await this.encryptedItem.setContent(this.cryptoManager, uintcontent);
   }
 
@@ -722,6 +769,10 @@ export class Item {
   }
 
   public _clone() {
-    return new Item(this.collectionUid, this.cryptoManager, EncryptedCollectionItem.deserialize(this.encryptedItem.serialize()));
+    return new Item(
+      this.collectionUid,
+      this.cryptoManager,
+      EncryptedCollectionItem.deserialize(this.encryptedItem.serialize())
+    );
   }
 }

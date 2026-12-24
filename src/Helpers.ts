@@ -46,11 +46,11 @@ export function shuffle<T>(a: T[]): number[] {
   const shuffledIndices = new Array(len);
 
   // Fill up with the indices
-  for (let i = 0 ; i < len ; i++) {
+  for (let i = 0; i < len; i++) {
     shuffledIndices[i] = i;
   }
 
-  for (let i = 0 ; i < len ; i++) {
+  for (let i = 0; i < len; i++) {
     const j = i + sodium.randombytes_uniform(len - i);
     const tmp = a[i];
     a[i] = a[j];
@@ -63,7 +63,7 @@ export function shuffle<T>(a: T[]): number[] {
   }
 
   const ret = new Array(len);
-  for (let i = 0 ; i < len ; i++) {
+  for (let i = 0; i < len; i++) {
     ret[shuffledIndices[i]] = i;
   }
 
@@ -75,7 +75,7 @@ export function getPadding(length: number): number {
   // https://www.petsymposium.org/2019/files/papers/issue4/popets-2019-0056.pdf
 
   // We want a minimum pad size of 4k
-  if (length < (1 << 14)) {
+  if (length < 1 << 14) {
     const size = (1 << 10) - 1;
     // We add 1 so we always have some padding
     return (length | size) + 1;
@@ -126,12 +126,7 @@ export function msgpackDecode(buffer: ArrayLike<number> | ArrayBuffer): unknown 
 
 export function numToUint8Array(num: number): Uint8Array {
   // We are using little-endian because on most platforms it'll mean zero-conversion
-  return new Uint8Array([
-    num & 255,
-    (num >> 8) & 255,
-    (num >> 16) & 255,
-    (num >> 24) & 255,
-  ]);
+  return new Uint8Array([num & 255, (num >> 8) & 255, (num >> 16) & 255, (num >> 24) & 255]);
 }
 
 export function numFromUint8Array(buf: Uint8Array): number {
@@ -139,10 +134,5 @@ export function numFromUint8Array(buf: Uint8Array): number {
     throw new Error("numFromUint8Array: buffer should be of length 4.");
   }
 
-  return (
-    buf[0] +
-    (buf[1] << 8) +
-    (buf[2] << 16) +
-    (((buf[3] << 23) >>> 0) * 2)
-  );
+  return buf[0] + (buf[1] << 8) + (buf[2] << 16) + ((buf[3] << 23) >>> 0) * 2;
 }

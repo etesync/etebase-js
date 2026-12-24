@@ -1,12 +1,9 @@
 import { afterEach, beforeAll, beforeEach, expect, it } from "vitest";
-import request from "./Request";
-
 import * as Etebase from "./Etebase";
-
-import { USER, USER2, sessionStorageKey } from "./TestConstants";
-
+import { fromBase64, fromString, msgpackDecode, msgpackEncode, randomBytesDeterministic, toBase64 } from "./Helpers";
 import { Authenticator, PrefetchOption } from "./OnlineManagers";
-import { fromBase64, fromString, msgpackEncode, msgpackDecode, randomBytesDeterministic, toBase64 } from "./Helpers";
+import request from "./Request";
+import { sessionStorageKey, USER, USER2 } from "./TestConstants";
 
 const testApiBase = process.env.ETEBASE_TEST_API_URL ?? "http://localhost:8033";
 
@@ -34,7 +31,7 @@ async function prepareUserForTest(user: typeof USER) {
   const response = await request(`${testApiBase}/api/v1/test/authentication/reset/`, {
     method: "post",
     headers: {
-      "Accept": "application/msgpack",
+      Accept: "application/msgpack",
       "Content-Type": "application/msgpack",
     },
 
@@ -67,7 +64,13 @@ beforeAll(async () => {
   for (const user of [USER, USER2]) {
     try {
       const authenticator = new Authenticator(testApiBase);
-      await authenticator.signup(user, fromBase64(user.salt), fromBase64(user.loginPubkey), fromBase64(user.pubkey), fromBase64(user.encryptedContent));
+      await authenticator.signup(
+        user,
+        fromBase64(user.salt),
+        fromBase64(user.loginPubkey),
+        fromBase64(user.pubkey),
+        fromBase64(user.encryptedContent)
+      );
     } catch {
       //
     }
@@ -88,7 +91,9 @@ it("Check server is etebase", async () => {
   expect(await Etebase.Account.isEtebaseServer(testApiBase)).toBeTruthy();
   expect(await Etebase.Account.isEtebaseServer(`${testApiBase}/api/`)).toBeFalsy();
   await expect(Etebase.Account.isEtebaseServer("http://doesnotexist")).rejects.toBeInstanceOf(Error);
-  await expect(Etebase.Account.login(USER2.username, USER2.password, `${testApiBase}/api/`)).rejects.toBeInstanceOf(Etebase.NotFoundError);
+  await expect(Etebase.Account.login(USER2.username, USER2.password, `${testApiBase}/api/`)).rejects.toBeInstanceOf(
+    Etebase.NotFoundError
+  );
 });
 
 it("Getting dashboard url", async () => {
@@ -264,7 +269,9 @@ it("Simple collection sync", async () => {
 
     await expect(collectionManager.transaction(colOld)).rejects.toBeInstanceOf(Etebase.ConflictError);
 
-    await expect(collectionManager.upload(colOld, { stoken: colOld.stoken })).rejects.toBeInstanceOf(Etebase.ConflictError);
+    await expect(collectionManager.upload(colOld, { stoken: colOld.stoken })).rejects.toBeInstanceOf(
+      Etebase.ConflictError
+    );
   }
 
   const content2 = Uint8Array.from([7, 2, 3, 5]);
@@ -327,7 +334,6 @@ it("Collection types", async () => {
     expect(collections.data.length).toBe(0);
   }
 });
-
 
 it("Simple item sync", async () => {
   const collectionManager = etebase.getCollectionManager();
@@ -401,7 +407,6 @@ it("Item re-uploaded revisions", async () => {
 
   const col = await collectionManager.create(colType, colMeta, "");
   await collectionManager.upload(col);
-
 
   const itemManager = collectionManager.getItemManager(col);
 
@@ -637,8 +642,8 @@ it("Empty content", async () => {
   let col = await collectionManager.create(colType, meta, content);
   await verifyCollection(col, meta, content);
   await collectionManager.upload(col);
-    col = await collectionManager.fetch(col.uid);
-    await verifyCollection(col, meta, content);
+  col = await collectionManager.fetch(col.uid);
+  await verifyCollection(col, meta, content);
 
   const itemManager = collectionManager.getItemManager(col);
 
@@ -676,7 +681,7 @@ it("List response correctness", async () => {
 
   const items: Etebase.Item[] = [];
 
-  for (let i = 0 ; i < 5 ; i++) {
+  for (let i = 0; i < 5; i++) {
     const meta2 = {
       type: "ITEMTYPE",
       someval: "someval",
@@ -698,16 +703,16 @@ it("List response correctness", async () => {
   }
 
   let stoken: string | null = null;
-  for (let i = 0 ; i < 3 ; i++) {
+  for (let i = 0; i < 3; i++) {
     const items = await itemManager.list({ limit: 2, stoken });
     expect(items.done).toBe(i === 2);
     stoken = items.stoken as string;
   }
-    for (let i = 0 ; i < 4 ; i++) {
-      const content2 = Uint8Array.from([i, 7, 2, 3, 5]);
-      const col2 = await collectionManager.create(colType, colMeta, content2);
-      await collectionManager.upload(col2);
-    }
+  for (let i = 0; i < 4; i++) {
+    const content2 = Uint8Array.from([i, 7, 2, 3, 5]);
+    const col2 = await collectionManager.create(colType, colMeta, content2);
+    await collectionManager.upload(col2);
+  }
 
   {
     let collections = await collectionManager.list(colType);
@@ -718,7 +723,7 @@ it("List response correctness", async () => {
   }
 
   stoken = null;
-  for (let i = 0 ; i < 3 ; i++) {
+  for (let i = 0; i < 3; i++) {
     const collections = await collectionManager.list(colType, { limit: 2, stoken });
     expect(collections.done).toBe(i === 2);
     stoken = collections.stoken as string;
@@ -764,7 +769,7 @@ it("Item transactions", async () => {
     expect(items.data.length).toBe(1);
   }
 
-  for (let i = 0 ; i < 5 ; i++) {
+  for (let i = 0; i < 5; i++) {
     const meta2 = {
       type: "ITEMTYPE",
       someval: "someval",
@@ -836,7 +841,9 @@ it("Item transactions", async () => {
     const stoken = newCol.stoken;
     const badEtag = col.etag;
 
-    await expect(itemManager.transaction([item], undefined, { stoken: badEtag })).rejects.toBeInstanceOf(Etebase.ConflictError);
+    await expect(itemManager.transaction([item], undefined, { stoken: badEtag })).rejects.toBeInstanceOf(
+      Etebase.ConflictError
+    );
 
     await itemManager.transaction([item], undefined, { stoken });
   }
@@ -878,7 +885,7 @@ it("Item batch stoken", async () => {
     expect(items.data.length).toBe(1);
   }
 
-  for (let i = 0 ; i < 5 ; i++) {
+  for (let i = 0; i < 5; i++) {
     const meta2 = {
       type: "ITEMTYPE",
       someval: "someval",
@@ -958,7 +965,7 @@ it("Item fetch updates", async () => {
     expect(items.data.length).toBe(1);
   }
 
-  for (let i = 0 ; i < 5 ; i++) {
+  for (let i = 0; i < 5; i++) {
     const meta2 = {
       type: "ITEMTYPE",
       someval: "someval",
@@ -985,7 +992,6 @@ it("Item fetch updates", async () => {
     // Only 1 because only one of the items exists
     expect(items2.data.length).toBe(1);
   }
-
 
   let stoken: string | null;
 
@@ -1049,7 +1055,6 @@ it("Item revisions", async () => {
   const col = await collectionManager.create(colType, colMeta, "");
   await collectionManager.upload(col);
 
-
   const itemManager = collectionManager.getItemManager(col);
 
   const meta: Etebase.ItemMetadata = {
@@ -1058,7 +1063,7 @@ it("Item revisions", async () => {
 
   const item = await itemManager.create(meta, "");
 
-  for (let i = 0 ; i < 5 ; i++) {
+  for (let i = 0; i < 5; i++) {
     const content = Uint8Array.from([1, 2, i]);
     await item.setContent(content);
 
@@ -1075,7 +1080,7 @@ it("Item revisions", async () => {
     revisions = await itemManager.itemRevisions(item, { iterator: item.etag, limit: 5 });
     expect(revisions.done).toBeTruthy();
 
-    for (let i = 0 ; i < 5 ; i++) {
+    for (let i = 0; i < 5; i++) {
       const content = Uint8Array.from([1, 2, i]);
       // The revisions are ordered newest to oldest
       const rev = revisions.data[4 - i];
@@ -1087,14 +1092,13 @@ it("Item revisions", async () => {
   // Iterate through revisions
   {
     let iterator: string | null = item.etag;
-    for (let i = 0 ; i < 2 ; i++) {
+    for (let i = 0; i < 2; i++) {
       const revisions = await itemManager.itemRevisions(item, { limit: 2, iterator });
       expect(revisions.done).toBe(i === 2);
       iterator = revisions.iterator as string;
     }
   }
 });
-
 
 it("Collection invitations", async () => {
   const collectionManager = etebase.getCollectionManager();
@@ -1118,7 +1122,7 @@ it("Collection invitations", async () => {
 
   const items: Etebase.Item[] = [];
 
-  for (let i = 0 ; i < 5 ; i++) {
+  for (let i = 0; i < 5; i++) {
     const meta2 = {
       type: "ITEMTYPE",
       someval: "someval",
@@ -1151,7 +1155,12 @@ it("Collection invitations", async () => {
   // Off-band verification:
   expect(Etebase.getPrettyFingerprint(user2Profile.pubkey)).toEqual(Etebase.getPrettyFingerprint(user2pubkey));
 
-  await collectionInvitationManager.invite(col, USER2.username, user2Profile.pubkey, Etebase.CollectionAccessLevel.ReadWrite);
+  await collectionInvitationManager.invite(
+    col,
+    USER2.username,
+    user2Profile.pubkey,
+    Etebase.CollectionAccessLevel.ReadWrite
+  );
 
   let invitations = await collectionInvitationManager2.listIncoming();
   expect(invitations.data.length).toBe(1);
@@ -1170,7 +1179,12 @@ it("Collection invitations", async () => {
   }
 
   // Invite and then disinvite
-  await collectionInvitationManager.invite(col, USER2.username, user2Profile.pubkey, Etebase.CollectionAccessLevel.ReadWrite);
+  await collectionInvitationManager.invite(
+    col,
+    USER2.username,
+    user2Profile.pubkey,
+    Etebase.CollectionAccessLevel.ReadWrite
+  );
 
   invitations = await collectionInvitationManager2.listIncoming();
   expect(invitations.data.length).toBe(1);
@@ -1187,9 +1201,13 @@ it("Collection invitations", async () => {
     expect(invitations.data.length).toBe(0);
   }
 
-
   // Invite again, this time use email, and this time accept
-  await collectionInvitationManager.invite(col, USER2.email, user2Profile.pubkey, Etebase.CollectionAccessLevel.ReadWrite);
+  await collectionInvitationManager.invite(
+    col,
+    USER2.email,
+    user2Profile.pubkey,
+    Etebase.CollectionAccessLevel.ReadWrite
+  );
 
   invitations = await collectionInvitationManager2.listIncoming();
   expect(invitations.data.length).toBe(1);
@@ -1231,7 +1249,12 @@ it("Collection invitations", async () => {
   }
 
   // Add again
-  await collectionInvitationManager.invite(col, USER2.username, user2Profile.pubkey, Etebase.CollectionAccessLevel.ReadWrite);
+  await collectionInvitationManager.invite(
+    col,
+    USER2.username,
+    user2Profile.pubkey,
+    Etebase.CollectionAccessLevel.ReadWrite
+  );
 
   invitations = await collectionInvitationManager2.listIncoming();
   expect(invitations.data.length).toBe(1);
@@ -1280,7 +1303,7 @@ it("Iterating invitations", async () => {
 
   const collections = [];
 
-  for (let i = 0 ; i < 3 ; i++) {
+  for (let i = 0; i < 3; i++) {
     const colMeta: Etebase.ItemMetadata = {
       name: `Calendar ${i}`,
     };
@@ -1288,7 +1311,12 @@ it("Iterating invitations", async () => {
     const col = await collectionManager.create(colType, colMeta, "");
 
     await collectionManager.upload(col);
-    await collectionInvitationManager.invite(col, USER2.username, user2Profile.pubkey, Etebase.CollectionAccessLevel.ReadWrite);
+    await collectionInvitationManager.invite(
+      col,
+      USER2.username,
+      user2Profile.pubkey,
+      Etebase.CollectionAccessLevel.ReadWrite
+    );
 
     collections.push(col);
   }
@@ -1303,7 +1331,7 @@ it("Iterating invitations", async () => {
 
   {
     let iterator: string | null = null;
-    for (let i = 0 ; i < 2 ; i++) {
+    for (let i = 0; i < 2; i++) {
       const invitations = await collectionInvitationManager2.listIncoming({ limit: 2, iterator });
       expect(invitations.done).toBe(i === 1);
       iterator = invitations.iterator as string;
@@ -1318,7 +1346,7 @@ it("Iterating invitations", async () => {
 
   {
     let iterator: string | null = null;
-    for (let i = 0 ; i < 2 ; i++) {
+    for (let i = 0; i < 2; i++) {
       const invitations = await collectionInvitationManager.listOutgoing({ limit: 2, iterator });
       expect(invitations.done).toBe(i === 1);
       iterator = invitations.iterator as string;
@@ -1350,7 +1378,7 @@ it("Collection access level", async () => {
 
   const items: Etebase.Item[] = [];
 
-  for (let i = 0 ; i < 5 ; i++) {
+  for (let i = 0; i < 5; i++) {
     const meta2 = {
       type: "ITEMTYPE",
       someval: "someval",
@@ -1371,8 +1399,12 @@ it("Collection access level", async () => {
 
   const user2Profile = await collectionInvitationManager.fetchUserProfile(USER2.username);
 
-
-  await collectionInvitationManager.invite(col, USER2.username, user2Profile.pubkey, Etebase.CollectionAccessLevel.ReadWrite);
+  await collectionInvitationManager.invite(
+    col,
+    USER2.username,
+    user2Profile.pubkey,
+    Etebase.CollectionAccessLevel.ReadWrite
+  );
 
   const collectionInvitationManager2 = etebase2.getInvitationManager();
 
@@ -1380,7 +1412,6 @@ it("Collection access level", async () => {
   expect(invitations.data.length).toBe(1);
 
   await collectionInvitationManager2.accept(invitations.data[0]);
-
 
   const col2 = await collectionManager2.fetch(col.uid);
   const itemManager2 = collectionManager2.getItemManager(col2);
@@ -1519,10 +1550,7 @@ it("Cache collections and items", async () => {
   const item = await itemManager.create(meta, content);
   await itemManager.batch([item]);
 
-  const optionsArray = [
-    { saveContent: true },
-    { saveContent: false },
-  ];
+  const optionsArray = [{ saveContent: true }, { saveContent: false }];
   for (const options of optionsArray) {
     const savedCachedCollection = collectionManager.cacheSave(col, options);
     const cachedCollection = collectionManager.cacheLoad(savedCachedCollection);
@@ -1530,7 +1558,6 @@ it("Cache collections and items", async () => {
     expect(col.uid).toEqual(cachedCollection.uid);
     expect(col.etag).toEqual(cachedCollection.etag);
     expect(col.getMeta()).toEqual(cachedCollection.getMeta());
-
 
     const savedCachedItem = itemManager.cacheSave(item, options);
     const cachedItem = itemManager.cacheLoad(savedCachedItem);
@@ -1600,7 +1627,7 @@ it("Chunking large data", async () => {
   async function itemGetChunkUids(it: Etebase.Item): Promise<string[]> {
     // XXX: hack - get the chunk uids from the cached saving
     const cachedItem = msgpackDecode(itemManager.cacheSave(it, { saveContent: false })) as any[];
-    const cachedRevision = (msgpackDecode(cachedItem[cachedItem.length - 1]) as any[]);
+    const cachedRevision = msgpackDecode(cachedItem[cachedItem.length - 1]) as any[];
     const cachedChunks = cachedRevision[cachedRevision.length - 1] as [Uint8Array][];
     return cachedChunks.map((x) => toBase64(x[0]));
   }
@@ -1676,7 +1703,9 @@ it.skip("Login and password change", async () => {
 
   await etebase2.logout();
 
-  await expect(Etebase.Account.login(USER2.username, USER2.password, testApiBase)).rejects.toBeInstanceOf(Etebase.UnauthorizedError);
+  await expect(Etebase.Account.login(USER2.username, USER2.password, testApiBase)).rejects.toBeInstanceOf(
+    Etebase.UnauthorizedError
+  );
 
   const etebase3 = await Etebase.Account.login(USER2.username, anotherPassword, testApiBase);
 

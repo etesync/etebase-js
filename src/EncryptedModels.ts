@@ -1,9 +1,26 @@
 import * as Constants from "./Constants";
 
-import { CryptoManager, BoxCryptoManager, LoginCryptoManager, concatArrayBuffersArrays } from "./Crypto";
-import { IntegrityError, MissingContentError } from "./Exceptions";
-import { type base64, fromBase64, toBase64, fromString, toString, randomBytes, symmetricKeyLength, msgpackEncode, msgpackDecode, bufferPad, bufferUnpad, memcmp, shuffle, bufferPadSmall, bufferPadFixed, bufferUnpadFixed } from "./Helpers";
+import { BoxCryptoManager, CryptoManager, concatArrayBuffersArrays, LoginCryptoManager } from "./Crypto";
 import type { SignedInvitationContent } from "./Etebase";
+import { IntegrityError, MissingContentError } from "./Exceptions";
+import {
+  type base64,
+  bufferPad,
+  bufferPadFixed,
+  bufferPadSmall,
+  bufferUnpad,
+  bufferUnpadFixed,
+  fromBase64,
+  fromString,
+  memcmp,
+  msgpackDecode,
+  msgpackEncode,
+  randomBytes,
+  shuffle,
+  symmetricKeyLength,
+  toBase64,
+  toString,
+} from "./Helpers";
 
 export type CollectionType = string;
 
@@ -130,7 +147,11 @@ export class MinimalCollectionCryptoManager extends CryptoManager {
 export class CollectionCryptoManager extends MinimalCollectionCryptoManager {
   public readonly accountCryptoManager: AccountCryptoManager;
 
-  constructor(accountCryptoManager: AccountCryptoManager, key: Uint8Array, version: number = Constants.CURRENT_VERSION) {
+  constructor(
+    accountCryptoManager: AccountCryptoManager,
+    key: Uint8Array,
+    version: number = Constants.CURRENT_VERSION
+  ) {
     super(key, version);
     this.accountCryptoManager = accountCryptoManager;
   }
@@ -167,7 +188,12 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
     this.deleted = false;
   }
 
-  public static async create<CM extends CollectionItemCryptoManager>(cryptoManager: CM, additionalData: Uint8Array, meta: any, content: Uint8Array): Promise<EncryptedRevision<CM>> {
+  public static async create<CM extends CollectionItemCryptoManager>(
+    cryptoManager: CM,
+    additionalData: Uint8Array,
+    meta: any,
+    content: Uint8Array
+  ): Promise<EncryptedRevision<CM>> {
     const ret = new EncryptedRevision<CM>();
     ret.chunks = [];
     ret.setMeta(cryptoManager, additionalData, meta);
@@ -208,10 +234,7 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
     ret.uid = toBase64(cached[0]);
     ret.meta = cached[1];
     ret.deleted = cached[2];
-    ret.chunks = cached[3].map((chunk: Uint8Array[]) => [
-      toBase64(chunk[0]),
-      chunk[1] ?? undefined,
-    ]);
+    ret.chunks = cached[3].map((chunk: Uint8Array[]) => [toBase64(chunk[0]), chunk[1] ?? undefined]);
 
     return ret;
   }
@@ -221,10 +244,9 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
       fromBase64(this.uid),
       this.meta,
       this.deleted,
-      ((saveContent) ?
-        this.chunks.map((chunk) => [fromBase64(chunk[0]), chunk[1] ?? null]) :
-        this.chunks.map((chunk) => [fromBase64(chunk[0])])
-      ),
+      saveContent
+        ? this.chunks.map((chunk) => [fromBase64(chunk[0]), chunk[1] ?? null])
+        : this.chunks.map((chunk) => [fromBase64(chunk[0])]),
     ]);
   }
 
@@ -242,7 +264,7 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
 
   private calculateAdHash(cryptoManager: CM, additionalData: Uint8Array) {
     const cryptoMac = cryptoManager.getCryptoMac();
-    cryptoMac.update(new Uint8Array([(this.deleted) ? 1 : 0]));
+    cryptoMac.update(new Uint8Array([this.deleted ? 1 : 0]));
     cryptoMac.updateWithLenPrefix(additionalData);
 
     // We hash the chunks separately so that the server can (in the future) return just the hash instead of the full
@@ -292,7 +314,7 @@ class EncryptedRevision<CM extends CollectionItemCryptoManager> {
       while (pos < content.length) {
         buzhash.update(content[pos]);
         if (pos - chunkStart >= minChunk) {
-          if ((pos - chunkStart >= maxChunk) || (buzhash.split(mask))) {
+          if (pos - chunkStart >= maxChunk || buzhash.split(mask)) {
             const buf = content.subarray(chunkStart, pos);
             const hash = toBase64(cryptoManager.calculateMac(buf));
             chunks.push([hash, buf]);
@@ -414,7 +436,12 @@ export class EncryptedCollection {
   public accessLevel: CollectionAccessLevel;
   public stoken: string | null; // FIXME: hack, we shouldn't expose it here...
 
-  public static async create<T>(parentCryptoManager: AccountCryptoManager, collectionTypeName: string, meta: ItemMetadata<T>, content: Uint8Array): Promise<EncryptedCollection> {
+  public static async create<T>(
+    parentCryptoManager: AccountCryptoManager,
+    collectionTypeName: string,
+    meta: ItemMetadata<T>,
+    content: Uint8Array
+  ): Promise<EncryptedCollection> {
     const ret = new EncryptedCollection();
     ret.collectionType = parentCryptoManager.colTypeToUid(collectionTypeName);
     ret.collectionKey = parentCryptoManager.encrypt(randomBytes(symmetricKeyLength), ret.collectionType);
@@ -545,7 +572,13 @@ export class EncryptedCollection {
     return parentCryptoManager.colTypeFromUid(this.collectionType);
   }
 
-  public async createInvitation(parentCryptoManager: AccountCryptoManager, identCryptoManager: BoxCryptoManager, username: string, pubkey: Uint8Array, accessLevel: CollectionAccessLevel): Promise<SignedInvitationWrite> {
+  public async createInvitation(
+    parentCryptoManager: AccountCryptoManager,
+    identCryptoManager: BoxCryptoManager,
+    username: string,
+    pubkey: Uint8Array,
+    accessLevel: CollectionAccessLevel
+  ): Promise<SignedInvitationWrite> {
     const uid = randomBytes(32);
     const encryptionKey = this.getCollectionKey(parentCryptoManager);
     const collectionType = this.getCollectionType(parentCryptoManager);
@@ -585,7 +618,11 @@ export class EncryptedCollectionItem {
 
   public lastEtag: string | null;
 
-  public static async create<T>(parentCryptoManager: MinimalCollectionCryptoManager, meta: ItemMetadata<T>, content: Uint8Array): Promise<EncryptedCollectionItem> {
+  public static async create<T>(
+    parentCryptoManager: MinimalCollectionCryptoManager,
+    meta: ItemMetadata<T>,
+    content: Uint8Array
+  ): Promise<EncryptedCollectionItem> {
     const ret = new EncryptedCollectionItem();
     ret.uid = genUidBase64();
     ret.version = Constants.CURRENT_VERSION;
@@ -634,7 +671,7 @@ export class EncryptedCollectionItem {
     ret.uid = toBase64(cached[1]);
     ret.version = cached[2];
     ret.encryptionKey = cached[3];
-    ret.lastEtag = (cached[4]) ? toBase64(cached[4]) : null;
+    ret.lastEtag = cached[4] ? toBase64(cached[4]) : null;
 
     ret.content = EncryptedRevision.cacheLoad(cached[5]);
 
@@ -647,7 +684,7 @@ export class EncryptedCollectionItem {
       fromBase64(this.uid),
       this.version,
       this.encryptionKey,
-      (this.lastEtag) ? fromBase64(this.lastEtag) : null,
+      this.lastEtag ? fromBase64(this.lastEtag) : null,
 
       this.content.cacheSave(saveContent),
     ]);
@@ -726,17 +763,17 @@ export class EncryptedCollectionItem {
   }
 
   public getCryptoManager(parentCryptoManager: MinimalCollectionCryptoManager) {
-    const encryptionKey = (this.encryptionKey) ?
-      parentCryptoManager.decrypt(this.encryptionKey) :
-      parentCryptoManager.deriveSubkey(fromString(this.uid));
+    const encryptionKey = this.encryptionKey
+      ? parentCryptoManager.decrypt(this.encryptionKey)
+      : parentCryptoManager.deriveSubkey(fromString(this.uid));
 
     return new CollectionItemCryptoManager(encryptionKey, this.version);
   }
 
   public getHierarchicalCryptoManager(parentCryptoManager: MinimalCollectionCryptoManager) {
-    const encryptionKey = (this.encryptionKey) ?
-      parentCryptoManager.decrypt(this.encryptionKey) :
-      parentCryptoManager.deriveSubkey(fromString(this.uid));
+    const encryptionKey = this.encryptionKey
+      ? parentCryptoManager.decrypt(this.encryptionKey)
+      : parentCryptoManager.deriveSubkey(fromString(this.uid));
 
     return new MinimalCollectionCryptoManager(encryptionKey, this.version);
   }
@@ -745,4 +782,3 @@ export class EncryptedCollectionItem {
     return fromString(this.uid);
   }
 }
-
