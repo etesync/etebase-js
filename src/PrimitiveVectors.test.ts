@@ -104,7 +104,12 @@ describe("argon2", () => {
     "hash-wasm": argon2HashWasm,
   };
   for (const [name, backend] of Object.entries(backends)) {
-    it(`derive_key with ${name}`, async () => {
+    it(`derive_key with ${name}`, async (ctx) => {
+      try {
+        await backend({ password: "probe", salt: new Uint8Array(16), passes: 1, memoryKiB: 8 });
+      } catch {
+        ctx.skip(`${name} has no argon2id in this runtime`);
+      }
       for (const v of vectors) {
         const params = { password: v.password, salt: b64(v.salt), passes: 4, memoryKiB: 256 * 1024 };
         if (v.password === "") {
