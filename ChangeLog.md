@@ -11,20 +11,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Development tooling: Biome replaces ESLint for linting and formatting, Vitest replaces Jest and Babel, and type checking uses TypeScript 7.
-- CI runs lint, type checks, package checks and the full test suite against a test server on every push and pull request, and before publishing.
-
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
+### Security
+
+## Version 0.44.1 - 2026-12-25
+
+### Changed
+
+- Development tooling: Biome replaces ESLint for linting and formatting, Vitest replaces Jest and Babel, and type checking uses TypeScript 7.
+- CI runs lint, type checks, package checks and the full test suite against a test server on every push and pull request, and before publishing.
+
+### Fixed
+
 - Content with repeated chunks (e.g. over 16 KiB of zeros or repeated text) was saved with wrong chunk indices, so reading it threw or returned the chunks in the wrong order. Such content is now saved correctly, and an out-of-range chunk index throws an `IntegrityError`. Content already saved this way by earlier versions cannot be recovered.
 - `Account.logout()` now waits for the server to end the session and throws if that fails, instead of leaving the request running with its error unhandled, which could crash node. The local session is cleared either way.
 - `CollectionMemberManager.modifyAccessLevel()` failed with an HTTP 400 since 0.44.0, because the built-in `fetch` sends the `patch` method in lowercase, unlike `node-fetch`, and the server rejects it.
-
-### Security
 
 ## Version 0.44.0 - 2026-12-15
 
