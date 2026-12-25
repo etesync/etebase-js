@@ -64,3 +64,41 @@ jobs:
         run: timeout 60 sh -c 'until curl -sf -o /dev/null "$ETEBASE_TEST_API_URL/api/v1/authentication/is_etebase/"; do sleep 1; done'
 
       - run: npm test
+
+  ecosystem:
+    name: Ecosystem (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: node 20, node-version: 20, only: node }
+          - { name: node 22, node-version: 22, only: node }
+          - { name: node 24, node-version: 24, only: node }
+          - { name: node 26, node-version: 26, only: node }
+          - { name: browser, node-version: 24, only: browser }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      # Build with the Node version the tooling supports, then test the package with the one in the matrix
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - if: matrix.only == 'browser'
+        run: npx --yes playwright-core@1.66.1 install-deps chromium
+
+      - run: node ecosystem-tests/run.mjs --only ${{ matrix.only }} --tarball "$RUNNER_TEMP"/etebase-*.tgz

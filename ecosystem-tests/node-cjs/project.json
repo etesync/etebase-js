@@ -1,0 +1,4 @@
+{
+  "description": "Node.js, loading the ES module with require() from CommonJS",
+  "steps": [["node", "index.cjs"]]
+}

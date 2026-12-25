@@ -1,0 +1,4 @@
+{
+  "description": "TypeScript type checking with nodenext module resolution, then running the output on Node.js",
+  "steps": [["npx", "tsc", "-p", "."], ["node", "index.js"]]
+}

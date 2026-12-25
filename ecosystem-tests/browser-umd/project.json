@@ -1,0 +1,5 @@
+{
+  "description": "Browser (Chromium), loading the UMD bundle with a <script> tag",
+  "browser": true,
+  "steps": [["npx", "playwright-core", "install", "chromium", "--only-shell"], ["node", "shared/browser.mjs", "."]]
+}

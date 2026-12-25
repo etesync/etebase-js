@@ -26,6 +26,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --exclude src/Etebase.test.ts",
     "test:integration": "vitest run src/Etebase.test.ts",
+    "test:ecosystem": "node ecosystem-tests/run.mjs",
     "check:package": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints ./dist/umd/Etebase.js",
     "prepare": "npm run build",
     "prepublishOnly": "npm run lint && npm run typecheck && npm test"

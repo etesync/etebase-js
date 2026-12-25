@@ -1,0 +1,4 @@
+{
+  "description": "Node.js, importing the ES module",
+  "steps": [["node", "index.mjs"]]
+}
